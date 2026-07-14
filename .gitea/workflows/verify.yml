@@ -7,11 +7,13 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-22.04
+    env:
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: url.https://platform.zone01.gr/git/mfoteino/lets-play.insteadOf
+      GIT_CONFIG_VALUE_0: https://platform.zone01.gr/mfoteino/lets-play
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-        with:
-          github-server-url: https://platform.zone01.gr/git
 
       - name: Set up Java 21
         uses: actions/setup-java@v4

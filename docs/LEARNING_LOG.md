@@ -481,7 +481,9 @@ selected independently in CI while Maven continues to compile with `release 21`.
 | Gitea repository runner page | Confirm exact runner match | `lets-play-docker`, v2.0.0, Repository, `Idle`, label `ubuntu-22.04` |
 | `.\mvnw.cmd clean verify` | Run the local CI-equivalent lifecycle | Exit 0; `BUILD SUCCESS`; 1 test, 0 failures, 0 errors, 0 skipped |
 | Feature-branch workflow run 1976 | Prove remote push event, label matching, checkout and verification | `failure`; the repository runner and Docker job started, but checkout omitted the Gitea `/git` URL prefix and received repository not found |
-| Corrected feature-branch/PR/`main` workflows | Prove the complete remote job behavior | Not run yet; the checkout URL correction requires review, commit and push approval |
+| Feature-branch workflow run 1977 | Test checkout's `github-server-url` input | `failure`; checkout ignored the input and again fetched the URL without `/git` |
+| Job-equivalent `GIT_CONFIG_*` URL rewrite plus `git ls-remote` | Prove the incorrect checkout URL resolves through `/git` without changing credentials | Exit 0; returned remote branch hash `db07c717492b1048a0d72624589bf17d8a41c3f9` |
+| URL-rewrite feature-branch/PR/`main` workflows | Prove the complete remote job behavior | Not run yet; the job-scoped Git URL rewrite requires review, commit and push approval |
 
 ### Security review
 
@@ -502,8 +504,14 @@ The first Gitea push created run 1976 and correctly matched
 `lets-play-docker`, proving the event, workflow discovery, label and Docker image.
 Checkout constructed `https://platform.zone01.gr/mfoteino/lets-play`, which does
 not include this instance's `/git` deployment prefix, and failed after three fetch
-attempts. The workflow now passes the non-secret instance root to checkout through
-`github-server-url`; a new run is required to verify the correction.
+attempts. Run 1977 showed that checkout ignored its `github-server-url` input in
+this subpath-hosted Gitea environment and repeated the same fetch failure.
+
+The next correction uses Git's job-scoped `url.<base>.insteadOf` configuration to
+rewrite exactly `https://platform.zone01.gr/mfoteino/lets-play` to the real
+`https://platform.zone01.gr/git/mfoteino/lets-play` location. This preserves the
+checkout action's automatic masked token handling and does not add a workflow
+secret. A new run is required to verify the workaround.
 
 ### Audit explanation practice
 

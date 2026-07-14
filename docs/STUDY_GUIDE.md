@@ -238,9 +238,10 @@ Readiness check: explain the sequence branch -> commit -> push -> CI -> PR -> me
   meaningful pushed increment needs an independent Gitea verification result.
 - **Repository example:** `verify.yml` reacts to pushes and pull requests,
   requests `ubuntu-22.04`, checks out the selected commit, chooses Temurin Java 21
-  and runs `./mvnw clean verify` in a disposable Docker job container. Checkout
-  receives the explicit Gitea server URL because this instance is deployed below
-  the `/git` URL prefix.
+  and runs `./mvnw clean verify` in a disposable Docker job container. Because the
+  GitHub checkout action drops this Gitea instance's `/git` URL prefix, job-scoped
+  Git configuration rewrites only this repository's incorrect checkout URL to its
+  real URL before Git connects.
 - **Command parity:** Windows runs `.\mvnw.cmd clean verify`; Linux runs
   `./mvnw clean verify`. Both launch Maven 3.9.16 from the repository wrapper and
   execute the same `clean` and `verify` lifecycle phases.
@@ -248,12 +249,14 @@ Readiness check: explain the sequence branch -> commit -> push -> CI -> PR -> me
   for a runner; configuration is not evidence of a pass; host runners execute
   workflow commands with host access; registration tokens and `.runner` files
   must never be committed. This repository uses a repository-scoped runner and
-  Docker job isolation without workflow secrets.
+  Docker job isolation without workflow secrets. URL rewrites must be narrow so
+  an already-correct or unrelated URL is not redirected accidentally.
 - **Introduced:** push and pull-request events, jobs, steps, runner labels,
   `actions/checkout`, `actions/setup-java`, Docker-backed job execution and
   local/CI command parity.
 - **Official references:** [Gitea Actions quick start](https://docs.gitea.com/usage/actions/quickstart),
   [Gitea Runner](https://docs.gitea.com/runner/next/),
+  [Gitea subpath checkout limitation](https://github.com/go-gitea/gitea/issues/33629),
   [Maven lifecycle](https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html).
 - **Check questions:** What does `runs-on` select? Why pin Java and Maven
   independently? What is the Linux wrapper command equivalent to the Windows one?

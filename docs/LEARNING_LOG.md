@@ -291,3 +291,110 @@ silenced.
 - AUD-01 remains partial until an application response is implemented and the
   auditor-facing procedure is executed.
 - P2 adds the first Gitea CI workflow and investigates runner availability.
+
+## 2026-07-14 — P1.3 — Baseline operational README
+
+- Branch: `chore/project-bootstrap`
+- Proposed/approved commit message: `docs: add baseline run instructions`
+- Requirement IDs: REQ-O01
+- Study modules: S-01, S-03, S-10
+- Audit items: AUD-01
+- Status: LOCALLY VERIFIED
+
+### Goal and non-goals
+
+Give an auditor an accurate Windows/PowerShell procedure to inspect Java, build,
+test and start the P1 application. This increment does not invent an endpoint or
+document future MongoDB, authentication, HTTPS or CI behavior as available.
+
+### Before implementation
+
+- Repository state inspected: clean and synchronized
+  `chore/project-bootstrap` after the remotely verified P1.2 commit; no README
+  existed.
+- Concepts studied: operational documentation as a reproducible contract,
+  prerequisites versus wrapper-owned tooling and application responses versus
+  framework-generated responses.
+- Student understanding questions and answers: correctly explained that global
+  Maven is unnecessary and that `/` cannot prove an application endpoint exists
+  while there is no application controller.
+- Design approved: document the Java/Maven Wrapper build, packaged-JAR startup,
+  current limitations/configuration and links to the owning project documents.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `README.md` | Adds prerequisites, clone/build/test/run commands, expected evidence, limitations and document links | Provide the P1 auditor workflow without overstating functionality |
+| `PLAN.md` | Advances the active increment to P1.3 | Keep phase execution state accurate |
+| `docs/LEARNING_LOG.md` | Records P1.3 decisions and actual command results | Preserve reproducible implementation evidence |
+| `docs/AUDIT_PREP.md` | Points AUD-01 to the README and executed P1 procedure | Keep the remaining endpoint gap visible |
+
+### Implementation and execution flow
+
+The auditor checks Java, uses the repository's `mvnw.cmd` to clean, compile, run
+the context smoke test and package the executable JAR, then launches that JAR with
+`java -jar`. The Boot plugin's repackaged archive contains the runtime dependencies;
+`main` creates the context and embedded Tomcat listens on port 8080 until the
+operator stops the process.
+
+### Design reasoning
+
+- Why this approach: it documents only the Windows/PowerShell environment selected
+  by D-02 and the commands exercised in this phase.
+- Alternatives considered: documenting a global Maven installation would defeat
+  the wrapper; curl/Postman examples would imply an endpoint that does not exist.
+- Trade-offs: the baseline README explicitly defers most final README sections;
+  later phases must extend the owning sections as real behavior is verified.
+- Go comparison: the wrapper command fills the role of a reproducible project
+  build entry point, while the executable Boot JAR is the runnable artifact.
+
+### Java, Spring and annotations
+
+No annotation or production Java behavior changed. The README distinguishes the
+Java 21 compilation target from the Java 26.0.1 runtime used for local verification
+and explains that `mvnw.cmd` removes the global Maven prerequisite.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `.\mvnw.cmd clean verify` | Execute the documented clean build and smoke test | Exit 0; `BUILD SUCCESS`; 1 test, 0 failures, 0 errors, 0 skipped |
+| Controlled launch equivalent to `java -jar .\target\lets-play-0.0.1-SNAPSHOT.jar` | Observe the two README readiness messages | Exit 0; Tomcat reported port 8080 and `Started LetsPlayApplication` in 0.819 seconds |
+| Post-launch PID/port check | Verification process is fully stopped | Exit 0; launched PID absent and port 8080 had no listener |
+
+### Security review
+
+The README includes no credentials, tokens, connection strings or machine-specific
+absolute paths. It states that P1 has no required environment variables and warns
+against adding secrets. It makes no authentication, HTTPS or production-readiness
+claim.
+
+### Problems and diagnosis
+
+Two auxiliary startup scripts produced inconclusive cleanup assertions: an
+instantaneous `Get-NetTCPConnection` query missed the newly started listener, and
+a custom TCP poll briefly reported reachability after shutdown even though a
+follow-up OS check found no process/listener. A third optional local HTTP probe
+could not load `System.Net.Http.HttpClient` in this PowerShell environment. These
+probes were removed from the acceptance command rather than hidden. The final
+controlled start returned exit 0 from the documented readiness checks, followed
+by a separate exit-0 PID/listener cleanup check.
+
+The existing non-failing Mockito dynamic-agent warning on Java 26 also appeared
+during `clean verify`; its status and deferral remain documented in P1.2.
+
+### Audit explanation practice
+
+- Question: Does the auditor need Maven, and does `/` prove an endpoint exists?
+- Student's explanation: no global Maven is needed; no application controller
+  exists, so a framework response does not prove an application endpoint.
+- Correction or missing detail: none for these two distinctions.
+
+### Remaining work
+
+- AUD-01 remains partial until an application endpoint can be called and the final
+  clean-setup procedure is executed in P11.
+- P2 adds and verifies Gitea CI and documents its local-equivalent command.
+- Later phases add environment, MongoDB, HTTPS, authentication, endpoint and manual
+  request instructions to the README only after those behaviors exist.

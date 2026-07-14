@@ -23,7 +23,7 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 ## Current state
 
 - Active phase: **P1 — Project bootstrap**
-- Active increment: **P1.2 — Application-context smoke test**
+- Active increment: **P1.3 — Baseline operational README and documentation**
 - Approved architecture: **Not yet decided**
 - Approved authorization matrix: **Not yet decided**
 - Approved token approach: **Not yet decided**

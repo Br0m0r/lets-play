@@ -15,7 +15,7 @@ features are verified; do not mark planned behavior as complete.
 
 | Audit ID | Auditor action/claim | Requirement | Planned phase | Status | Code evidence | Test/manual evidence |
 |---|---|---|---|---|---|---|
-| AUD-01 | Clone/start application and receive a response | REQ-O01 | P1/P11 | PARTIAL | `pom.xml`; `LetsPlayApplication`; `LetsPlayApplicationTests` | `.\mvnw.cmd clean verify`: context smoke test passed (1 test, 0 failures/errors); packaged JAR previously started Tomcat on port 8080; application response not yet implemented |
+| AUD-01 | Clone/start application and receive a response | REQ-O01 | P1/P11 | PARTIAL | `README.md`; `pom.xml`; `LetsPlayApplication`; `LetsPlayApplicationTests` | README build/start procedure executed locally: `clean verify` passed (1 test, 0 failures/errors), packaged JAR started Tomcat on port 8080, and the process/port were cleanly released; application response not yet implemented |
 | AUD-02 | Exercise all User CRUD operations | REQ-F01 | P8 | NOT IMPLEMENTED | — | — |
 | AUD-03 | Exercise all Product CRUD operations | REQ-F02 | P9 | NOT IMPLEMENTED | — | — |
 | AUD-04 | Authenticate with a token | REQ-A01 | P6 | NOT IMPLEMENTED | — | — |

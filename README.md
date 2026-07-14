@@ -49,7 +49,8 @@ A successful P1.2 build reports one test with no failures or errors and ends wit
 ## Continuous integration
 
 `.gitea/workflows/verify.yml` requests the repository's `ubuntu-22.04` runner,
-checks out the commit, selects Temurin Java 21 and runs:
+checks out the commit, selects Temurin Java 21, restores Maven dependencies when
+a matching cache exists and runs:
 
 ```sh
 ./mvnw clean verify
@@ -63,6 +64,10 @@ On the approved Windows development environment, the equivalent command is:
 
 The workflow configuration alone is not proof of a passing run. The actual result
 must be checked in Gitea Actions after each relevant push, pull request and merge.
+A cache miss is normal: Maven downloads the dependencies and a successful job
+saves them for a later run. The cache contains reusable Maven dependencies, not
+`target/` build output, and `clean verify` still compiles, tests and packages the
+current commit on every run. A `pom.xml` change produces a different cache key.
 
 ## Run the packaged application
 

@@ -30,7 +30,7 @@ features are verified; do not mark planned behavior as complete.
 | AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | NOT IMPLEMENTED | — | — |
 | AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | NOT IMPLEMENTED | — | — |
 | AUD-15 | Verify security annotations and their behavior | REQ-Q03 | P7 | NOT IMPLEMENTED | — | — |
-| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | PARTIAL | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | Repository-scoped Docker runner 2.0.0 matched `ubuntu-22.04`; local equivalent passed with 1 test and no failures/errors; feature runs 1976/1977 exposed checkout's omitted `/git` prefix and ignored server-URL input; narrow Git URL rewrite awaiting feature-branch, PR and `main` verification |
+| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | Repository-scoped Docker runner 2.0.0 matched `ubuntu-22.04`; corrected feature run 1980, PR run 1981 and merged-`main` run 1982 passed with Temurin Java 21.0.11, `BUILD SUCCESS` and 1 test with no failures/errors; P2.2 dependency-cache behavior remains pending remote verification |
 
 ## Authorization matrix
 

@@ -18,9 +18,9 @@ large generic textbook unrelated to the repository.
 
 | ID | Module | First needed | Status |
 |---|---|---|---|
-| S-01 | Java project essentials and Maven | P0/P1 | NOT STARTED |
+| S-01 | Java project essentials and Maven | P0/P1 | INTRODUCED |
 | S-02 | HTTP, JSON and REST semantics | P0/P4 | NOT STARTED |
-| S-03 | Spring Boot, beans and dependency injection | P0/P1 | NOT STARTED |
+| S-03 | Spring Boot, beans and dependency injection | P0/P1 | INTRODUCED |
 | S-04 | Spring MVC controllers and serialization | P4 | NOT STARTED |
 | S-05 | MongoDB and Spring Data MongoDB | P3 | NOT STARTED |
 | S-06 | DTOs, mapping and Bean Validation | P4 | NOT STARTED |
@@ -55,6 +55,34 @@ Maven `pom.xml`, dependencies, plugins, wrapper and lifecycle; `test`, `package`
 Readiness check: explain how `pom.xml` differs from and overlaps with `go.mod`, and
 run the wrapper commands without relying on a globally installed Maven version.
 
+### P1.1 study notes
+
+- **Plain language:** Maven reads `pom.xml` to learn the project coordinates,
+  Java target, dependencies and build plugins. `mvnw`/`mvnw.cmd` are project-owned
+  launchers that obtain the Maven version named in
+  `.mvn/wrapper/maven-wrapper.properties`; a global Maven install is unnecessary.
+- **Why now:** P1.1 needs a reproducible build before application behavior grows.
+- **Repository example:** `pom.xml` targets Java 21 and obtains the Spring Web MVC
+  and test starters through the Spring Boot 4.1.0 parent. On Windows,
+  `.\mvnw.cmd clean verify` cleans generated output, compiles, runs available tests
+  and packages the executable JAR.
+- **Go comparison:** `pom.xml` overlaps with `go.mod` in declaring module identity
+  and dependencies, but it also configures build plugins and lifecycle behavior.
+  The Maven Wrapper is closer to a project-pinned build-tool launcher; `go.mod`
+  does not itself bundle the Go command.
+- **Common mistakes/security:** relying on an undocumented global Maven version
+  makes local and CI results drift; committing `target/` adds generated binaries;
+  adding dependencies without purpose increases maintenance and attack surface.
+- **Introduced:** `pom.xml`, Maven coordinates, dependency scopes, `clean`,
+  `verify`, the Maven Wrapper and Java `release 21` compilation.
+- **Official references:** [Maven POM](https://maven.apache.org/pom.html),
+  [Maven lifecycle](https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html),
+  [Maven Wrapper](https://maven.apache.org/wrapper/).
+- **Check questions:** What information belongs in `pom.xml` rather than Java
+  source? Why does CI use the wrapper instead of a global `mvn` command?
+- **Show me:** point to the Java target, web dependency and wrapper Maven version,
+  then run `.\mvnw.cmd clean verify`.
+
 ## S-02 — HTTP, JSON and REST semantics
 
 Study: request/response, headers and bodies; JSON; resource paths; GET/POST/PUT/
@@ -72,6 +100,34 @@ controller/service/repository/configuration packages; appropriate `@Autowired` u
 
 Readiness check: explain why a service receives a repository rather than calling
 `new UserRepository(...)`.
+
+### P1.1 study notes
+
+- **Plain language:** `main` calls `SpringApplication.run(...)` to create the
+  application context. `@SpringBootApplication` marks the configuration root and
+  enables Boot auto-configuration and component scanning from its package down.
+- **Why now:** P1.1 needs the smallest executable application before controllers,
+  services or repositories are introduced.
+- **Repository example:** `LetsPlayApplication` is in
+  `com.mfoteino.letsplay`, so future application components placed below that
+  package can be discovered. The web starter lets Boot auto-configure embedded
+  Tomcat and Spring MVC; the verified startup used port 8080.
+- **Go comparison:** `SpringApplication.run` constructs and wires an application
+  container. In a Go program, `main` would usually create dependencies explicitly
+  and pass them to constructors; Spring manages that object graph as beans.
+- **Common mistakes/security:** placing the entry point below application
+  packages can prevent component scanning; treating `@SpringBootApplication` as
+  magic hides which starter triggered an auto-configuration; field injection
+  obscures required dependencies and complicates tests.
+- **Introduced:** `@SpringBootApplication`, `SpringApplication.run`, application
+  context, component scanning, auto-configuration and an embedded web server.
+- **Official references:** [Spring Boot application](https://docs.spring.io/spring-boot/tutorial/first-application/index.html),
+  [structuring code](https://docs.spring.io/spring-boot/reference/using/structuring-your-code.html),
+  [beans and dependency injection](https://docs.spring.io/spring-boot/reference/using/spring-beans-and-dependency-injection.html).
+- **Check questions:** Which call actually starts the application? From which
+  package does component scanning begin here?
+- **Show me:** trace `main` into `SpringApplication.run`, then locate the log lines
+  proving the application context and Tomcat started.
 
 ## S-04 — Spring MVC
 
@@ -150,4 +206,3 @@ what HTTPS protects and what it does not.
 
 Readiness check: run the documented local HTTPS procedure without committing a
 private key or keystore password.
-

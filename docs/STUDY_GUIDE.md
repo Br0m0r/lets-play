@@ -28,7 +28,7 @@ large generic textbook unrelated to the repository.
 | S-08 | Passwords, authentication and tokens | P5/P6 | NOT STARTED |
 | S-09 | Roles, authorities and ownership authorization | P6/P7 | NOT STARTED |
 | S-10 | JUnit, Mockito, MockMvc and integration tests | P1 onward | INTRODUCED |
-| S-11 | Git branches, commits, PRs and Gitea Actions | P0/P2 | NOT STARTED |
+| S-11 | Git branches, commits, PRs and Gitea Actions | P0/P2 | INTRODUCED |
 | S-12 | HTTPS, TLS, certificates and secret handling | P10 | NOT STARTED |
 
 ## Required shape of every expanded module
@@ -227,6 +227,36 @@ pushes; PRs; CI events and jobs; runners; workflow YAML; caches; secrets; diagno
 logs; local/CI command parity.
 
 Readiness check: explain the sequence branch -> commit -> push -> CI -> PR -> merge.
+
+### P2.1 study notes
+
+- **Plain language:** a workflow is a versioned recipe for when and how to check a
+  commit. A runner is the registered process that accepts a matching job and
+  executes the recipe. `runs-on` selects a runner label; it does not create an
+  operating system by itself.
+- **Why now:** P1 was the one approved pre-CI exception. From P2 onward, each
+  meaningful pushed increment needs an independent Gitea verification result.
+- **Repository example:** `verify.yml` reacts to pushes and pull requests,
+  requests `ubuntu-22.04`, checks out the selected commit, chooses Temurin Java 21
+  and runs `./mvnw clean verify` in a disposable Docker job container.
+- **Command parity:** Windows runs `.\mvnw.cmd clean verify`; Linux runs
+  `./mvnw clean verify`. Both launch Maven 3.9.16 from the repository wrapper and
+  execute the same `clean` and `verify` lifecycle phases.
+- **Common mistakes/security:** a workflow without a matching online label waits
+  for a runner; configuration is not evidence of a pass; host runners execute
+  workflow commands with host access; registration tokens and `.runner` files
+  must never be committed. This repository uses a repository-scoped runner and
+  Docker job isolation without workflow secrets.
+- **Introduced:** push and pull-request events, jobs, steps, runner labels,
+  `actions/checkout`, `actions/setup-java`, Docker-backed job execution and
+  local/CI command parity.
+- **Official references:** [Gitea Actions quick start](https://docs.gitea.com/usage/actions/quickstart),
+  [Gitea Runner](https://docs.gitea.com/runner/next/),
+  [Maven lifecycle](https://maven.apache.org/guides/introduction/introduction-to-the-lifecycle.html).
+- **Check questions:** What does `runs-on` select? Why pin Java and Maven
+  independently? What is the Linux wrapper command equivalent to the Windows one?
+- **Show me:** point from `runs-on: ubuntu-22.04` to the registered runner label,
+  then identify the step that fixes Java 21 and the step that runs verification.
 
 ## S-12 — HTTPS and transport security
 

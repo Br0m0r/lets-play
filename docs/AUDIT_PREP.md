@@ -30,7 +30,7 @@ features are verified; do not mark planned behavior as complete.
 | AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | NOT IMPLEMENTED | — | — |
 | AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | NOT IMPLEMENTED | — | — |
 | AUD-15 | Verify security annotations and their behavior | REQ-Q03 | P7 | NOT IMPLEMENTED | — | — |
-| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | NOT IMPLEMENTED | — | — |
+| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | PARTIAL | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | Repository-scoped Docker runner 2.0.0 is idle with matching `ubuntu-22.04` label; local equivalent `clean verify` passed with 1 test and no failures/errors; feature-branch, PR and `main` workflow results still required |
 
 ## Authorization matrix
 

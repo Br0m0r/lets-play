@@ -398,3 +398,118 @@ during `clean verify`; its status and deferral remain documented in P1.2.
 - P2 adds and verifies Gitea CI and documents its local-equivalent command.
 - Later phases add environment, MongoDB, HTTPS, authentication, endpoint and manual
   request instructions to the README only after those behaviors exist.
+
+## 2026-07-14 — P2.1 — Gitea verification workflow
+
+- Branch: `ci/gitea-actions`
+- Proposed/approved commit message: `ci: add Gitea verification workflow`
+  (proposed; commit not yet approved)
+- Requirement IDs: REQ-O02
+- Study modules: S-01, S-10, S-11
+- Audit items: AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and non-goals
+
+Configure the smallest Gitea Actions job that runs the repository's Maven
+verification on pushes and pull requests with Java 21. MongoDB, application
+behavior, dependencies, workflow secrets, runner services and cache optimization
+remain outside P2.1.
+
+### Before implementation
+
+- Repository state inspected: clean and synchronized `main` at merge commit
+  `2c948a2`; no `.gitea/workflows` directory existed; Unix `mvnw` was recorded as
+  non-executable mode `100644`.
+- Runner capability inspected: Docker reported Linux mode; `hello-world`, Alpine
+  3.22 and `gitea/runner-images:ubuntu-22.04` executed successfully through WSL 2.
+  Repository runner `lets-play-docker` registered as Gitea Runner 2.0.0 and showed
+  `Idle` with label `ubuntu-22.04`.
+- Concepts studied: workflow versus runner, label matching, Docker job isolation,
+  Java/Maven version pinning and local/CI command parity.
+- Student understanding questions and answers: correctly identified that
+  `runs-on` selects a runner label and that Java 21 is selected for consistency;
+  learned that the Linux equivalent of `.\mvnw.cmd clean verify` is
+  `./mvnw clean verify`.
+- Design approved: one push/pull-request workflow using the verified Docker runner,
+  Temurin Java 21 and the existing Maven Wrapper.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `.gitea/workflows/verify.yml` | Adds checkout, Java 21 setup and Maven verification for push/PR events | Make the local verification lifecycle reproducible in Gitea |
+| `mvnw` | Records Unix executable mode | Allow the Linux job container to invoke the wrapper directly |
+| `PLAN.md` | Advances current state to P2.1 and records the verified runner capability | Keep sequencing and infrastructure facts accurate |
+| `README.md` | Documents the CI command and its Windows equivalent | Give developers and auditors one reproducible verification contract |
+| `docs/STUDY_GUIDE.md` | Introduces S-11 with repository-specific CI notes | Connect runner/workflow concepts to the implementation |
+| `docs/LEARNING_LOG.md` | Records approved scope and local evidence | Preserve the chronological explanation trail |
+| `docs/AUDIT_PREP.md` | Marks AUD-16 partial with remaining remote evidence explicit | Avoid claiming CI before a workflow has run |
+
+### Implementation and execution flow
+
+A push or pull-request event creates the `verify` job. Gitea matches
+`runs-on: ubuntu-22.04` to the repository runner. That runner starts the mapped
+Ubuntu 22.04 Docker job image. Checkout places the selected commit in the job
+workspace, setup-java selects Temurin 21, and the executable Unix wrapper launches
+Maven 3.9.16 to clean, compile, test and package the application.
+
+### Design reasoning
+
+- Why this approach: it uses the already verified repository-scoped runner and
+  runs the same Maven lifecycle locally and remotely with an explicit Java target.
+- Alternatives considered: Windows host mode would expose the host account and
+  use its Java 26 installation; running the runner itself inside Docker would add
+  Docker-socket and configuration complexity without improving this first job.
+- Trade-offs: checkout and setup-java depend on action/JDK downloads, which only
+  the first real Gitea run can verify. Docker isolation is safer than host mode but
+  is not a complete security boundary.
+- Go comparison: the workflow plays the same orchestration role as CI running
+  `go test ./...`; the project wrapper additionally pins Maven itself.
+
+### Java, Spring and annotations
+
+No Java source, Spring behavior, annotation or dependency changed. Java 21 is
+selected independently in CI while Maven continues to compile with `release 21`.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `docker info --format '{{.OSType}}'` | Confirm Linux-container engine | Reported `linux` |
+| `docker run --rm docker.io/gitea/runner-images:ubuntu-22.04 uname -a` | Confirm selected job image executes | Exit 0; reported x86-64 Linux on WSL 2 |
+| Gitea repository runner page | Confirm exact runner match | `lets-play-docker`, v2.0.0, Repository, `Idle`, label `ubuntu-22.04` |
+| `.\mvnw.cmd clean verify` | Run the local CI-equivalent lifecycle | Exit 0; `BUILD SUCCESS`; 1 test, 0 failures, 0 errors, 0 skipped |
+| Feature-branch/PR/`main` workflows | Prove remote event and job behavior | Not run yet; requires approved commit, push, PR and merge sequence |
+
+### Security review
+
+The runner is scoped to this repository and jobs run in disposable Docker
+containers. The workflow defines no secrets and does not mount the Docker socket
+or personal directories into job containers. The registration token and `.runner`
+credential remain outside the repository. Untrusted workflow changes still require
+review because a runner executes repository-controlled commands.
+
+### Problems and diagnosis
+
+The first sandboxed local wrapper invocation failed before Maven because the
+restricted process could not use the Maven cache outside the workspace. Re-running
+the unchanged command with access to the existing user cache reached Maven and
+completed successfully. No build or test failure was hidden.
+
+### Audit explanation practice
+
+- Question: What does `runs-on` select, why pin Java 21, and what command does the
+  Linux job run?
+- Student's explanation: it selects a runner label; Java is pinned for consistency;
+  the Linux command was initially unknown.
+- Correction or missing detail: the label is mapped by the runner to a Docker job
+  image; setup-java makes the runtime reproducible; Linux uses
+  `./mvnw clean verify`.
+
+### Remaining work
+
+- Review the diff and approve the proposed commit.
+- Push only after separate approval and verify the feature-branch Gitea run.
+- Open a PR only after approval, verify its workflow, merge only after approval and
+  verify the resulting `main` workflow before closing P2.

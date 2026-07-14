@@ -22,8 +22,10 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 
 ## Current state
 
-- Active phase: **P1 — Project bootstrap**
-- Active increment: **P1.3 — Baseline operational README and documentation**
+- Active phase: **P2 — Gitea CI foundation**
+- Active increment: **P2.1 — Wrapper-based push and pull-request verification**
+- Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
+  `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
 - Approved authorization matrix: **Not yet decided**
 - Approved token approach: **Not yet decided**

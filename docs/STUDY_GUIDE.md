@@ -238,7 +238,9 @@ Readiness check: explain the sequence branch -> commit -> push -> CI -> PR -> me
   meaningful pushed increment needs an independent Gitea verification result.
 - **Repository example:** `verify.yml` reacts to pushes and pull requests,
   requests `ubuntu-22.04`, checks out the selected commit, chooses Temurin Java 21
-  and runs `./mvnw clean verify` in a disposable Docker job container.
+  and runs `./mvnw clean verify` in a disposable Docker job container. Checkout
+  receives the explicit Gitea server URL because this instance is deployed below
+  the `/git` URL prefix.
 - **Command parity:** Windows runs `.\mvnw.cmd clean verify`; Linux runs
   `./mvnw clean verify`. Both launch Maven 3.9.16 from the repository wrapper and
   execute the same `clean` and `verify` lifecycle phases.

@@ -480,7 +480,8 @@ selected independently in CI while Maven continues to compile with `release 21`.
 | `docker run --rm docker.io/gitea/runner-images:ubuntu-22.04 uname -a` | Confirm selected job image executes | Exit 0; reported x86-64 Linux on WSL 2 |
 | Gitea repository runner page | Confirm exact runner match | `lets-play-docker`, v2.0.0, Repository, `Idle`, label `ubuntu-22.04` |
 | `.\mvnw.cmd clean verify` | Run the local CI-equivalent lifecycle | Exit 0; `BUILD SUCCESS`; 1 test, 0 failures, 0 errors, 0 skipped |
-| Feature-branch/PR/`main` workflows | Prove remote event and job behavior | Not run yet; requires approved commit, push, PR and merge sequence |
+| Feature-branch workflow run 1976 | Prove remote push event, label matching, checkout and verification | `failure`; the repository runner and Docker job started, but checkout omitted the Gitea `/git` URL prefix and received repository not found |
+| Corrected feature-branch/PR/`main` workflows | Prove the complete remote job behavior | Not run yet; the checkout URL correction requires review, commit and push approval |
 
 ### Security review
 
@@ -496,6 +497,13 @@ The first sandboxed local wrapper invocation failed before Maven because the
 restricted process could not use the Maven cache outside the workspace. Re-running
 the unchanged command with access to the existing user cache reached Maven and
 completed successfully. No build or test failure was hidden.
+
+The first Gitea push created run 1976 and correctly matched
+`lets-play-docker`, proving the event, workflow discovery, label and Docker image.
+Checkout constructed `https://platform.zone01.gr/mfoteino/lets-play`, which does
+not include this instance's `/git` deployment prefix, and failed after three fetch
+attempts. The workflow now passes the non-secret instance root to checkout through
+`github-server-url`; a new run is required to verify the correction.
 
 ### Audit explanation practice
 

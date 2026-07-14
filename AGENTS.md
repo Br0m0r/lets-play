@@ -43,7 +43,8 @@ For every implementation increment, follow this loop:
 8. **Document** — update the study guide, learning log and audit evidence accurately.
 9. **Review** — show the diff summary and proposed Conventional Commit message.
 10. **Commit** — wait for approval, then create the commit.
-11. **Push** — wait for approval, push and check Gitea CI.
+11. **Push** — wait for approval, push, verify the remote ref and check Gitea CI
+    when a workflow exists.
 12. **Close** — fix failures before continuing; open/merge a PR only with approval.
 
 Never claim a check, behavior, CI run or audit item passed unless it was actually
@@ -100,7 +101,11 @@ An increment is complete only when:
 - Required documentation is updated.
 - The diff has been reviewed with the student.
 - The approved commit is pushed.
-- Gitea CI passes.
+- Gitea CI passes, except for the documented P1 bootstrap exception below.
 
 Phase-level completion also requires every exit criterion in `PLAN.md`.
 
+P1 is the only pre-CI bootstrap exception because P2 creates the first workflow.
+During P1, relevant local checks must pass and the pushed remote ref must be
+verified, but the status remains `LOCALLY VERIFIED`; never claim `CI VERIFIED`.
+From P2 onward, passing Gitea CI is required for increment completion.

@@ -189,3 +189,105 @@ hidden or treated as verified solely from the timed-out command.
 - P1.2 adds and verifies the application-context smoke test.
 - P1.3 documents the baseline build/run procedure.
 - P2 adds Gitea CI; no workflow exists yet.
+
+## 2026-07-14 — P1.2 — Application-context smoke test
+
+- Branch: `chore/project-bootstrap`
+- Proposed/approved commit message: `test: add application context smoke test`
+- Requirement IDs: REQ-O01
+- Study modules: S-03, S-10
+- Audit items: AUD-01
+- Status: LOCALLY VERIFIED
+
+### Goal and non-goals
+
+Add one repeatable test proving that Spring Boot can create the current application
+context. This increment does not start a real server, call an endpoint, use mocks,
+connect to MongoDB or test business/security behavior.
+
+### Before implementation
+
+- Repository state inspected: clean and synchronized
+  `chore/project-bootstrap` after the remotely verified P1.1 commits.
+- Concepts studied: Spring beans, JUnit Jupiter test discovery,
+  `@SpringBootTest`, context failures and mock versus real web environments.
+- Student understanding questions and answers: asked what a bean is and correctly
+  identified that the default smoke test does not prove port 8080 is listening.
+  A bean was explained as a Java object created and managed by Spring.
+- Design approved: one default `@SpringBootTest` with an empty `@Test` method,
+  using the existing test starter and no additional dependency.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `src/test/java/com/mfoteino/letsplay/LetsPlayApplicationTests.java` | Adds the context smoke test | Fail the build when the application context cannot be created |
+| `PLAN.md` | Advances the active increment to P1.2 | Keep execution state accurate |
+| `docs/STUDY_GUIDE.md` | Introduces S-10 and corrects JUnit 5 to the resolved JUnit Jupiter stack | Teach the technology actually used by Boot 4.1.0 |
+| `docs/LEARNING_LOG.md` | Records P1.2 scope, reasoning and results | Preserve chronological evidence |
+| `docs/AUDIT_PREP.md` | Adds the passing smoke-test evidence to AUD-01 | Connect startup configuration to a repeatable check |
+
+### Implementation and execution flow
+
+Maven Surefire discovers the package-private method through JUnit Jupiter's
+`@Test`. Before the method runs, `@SpringBootTest` locates
+`LetsPlayApplication`, creates a mock web application context through Spring Boot
+and initializes its beans. An exception during that preparation fails the test.
+The empty method adds no second behavior assertion.
+
+### Design reasoning
+
+- Why this approach: it is the smallest automated regression check for the P1.1
+  application configuration.
+- Alternatives considered: `RANDOM_PORT` would start a real server but duplicates
+  P1.1 startup evidence without an endpoint to call; Mockito is unnecessary
+  because no collaborator is isolated.
+- Trade-offs: a full context is broader and slower than a unit test, but at this
+  stage there is no smaller application component with behavior to unit-test.
+- Go comparison: the closest equivalent is testing that application assembly
+  completes without returning an error; it does not replace handler unit tests.
+
+### Java, Spring and annotations
+
+JUnit Jupiter 6.0.3 is supplied transitively by Spring Boot 4.1.0's test starter.
+`@Test` marks the method for discovery. `@SpringBootTest` integrates JUnit with
+Spring Boot and uses `WebEnvironment.MOCK` by default, so no real web server port
+is opened.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `.\mvnw.cmd dependency:tree "-Dincludes=org.junit.jupiter:*"` | Identify the project-resolved JUnit version | Exit 0; resolved `org.junit.jupiter:junit-jupiter:6.0.3` through the Boot test starter |
+| `.\mvnw.cmd clean verify` | Compile, run one smoke test and package | Exit 0; `BUILD SUCCESS`; tests run: 1, failures: 0, errors: 0, skipped: 0 |
+| Surefire report review | Persist the same test totals | `LetsPlayApplicationTests`: 1 test in 1.077 seconds with no failures/errors/skips |
+| Port check after the test | Default mock environment leaves no HTTP listener | No listener on port 8080 |
+
+### Security review
+
+The test contains no credentials, request data, response data or logs of sensitive
+values. It proves only context creation and makes no security or authorization
+claim. No production dependency was added.
+
+### Problems and diagnosis
+
+The successful test emitted a Mockito dynamic-agent warning on Java 26 even though
+no mock is used; Mockito is present through the approved test starter. This is not
+a test failure. Adding agent configuration would expand P1.2 without testing its
+goal, so the warning is recorded for later test-infrastructure review rather than
+silenced.
+
+### Audit explanation practice
+
+- Question: What is a bean, and does this test prove the server is listening?
+- Student's explanation: asked for the bean concept and said the port is not proven.
+- Correction or missing detail: a bean is a Java object whose creation/lifecycle
+  Spring manages; missing required beans fail context preparation. The default
+  mock environment does not start the embedded server.
+
+### Remaining work
+
+- P1.3 documents the baseline build/run procedure.
+- AUD-01 remains partial until an application response is implemented and the
+  auditor-facing procedure is executed.
+- P2 adds the first Gitea CI workflow and investigates runner availability.

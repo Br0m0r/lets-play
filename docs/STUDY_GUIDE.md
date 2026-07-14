@@ -27,7 +27,7 @@ large generic textbook unrelated to the repository.
 | S-07 | Exceptions and global HTTP error handling | P4 | NOT STARTED |
 | S-08 | Passwords, authentication and tokens | P5/P6 | NOT STARTED |
 | S-09 | Roles, authorities and ownership authorization | P6/P7 | NOT STARTED |
-| S-10 | JUnit, Mockito, MockMvc and integration tests | P1 onward | NOT STARTED |
+| S-10 | JUnit, Mockito, MockMvc and integration tests | P1 onward | INTRODUCED |
 | S-11 | Git branches, commits, PRs and Gitea Actions | P0/P2 | NOT STARTED |
 | S-12 | HTTPS, TLS, certificates and secret handling | P10 | NOT STARTED |
 
@@ -183,12 +183,42 @@ and identify where each rule is enforced and tested.
 
 ## S-10 — Testing
 
-Study: unit/integration/controller/security tests; JUnit 5; assertions; Mockito;
+Study: unit/integration/controller/security tests; JUnit Jupiter; assertions; Mockito;
 MockMvc; Arrange–Act–Assert; positive and negative paths; test isolation; test data;
 reproducible MongoDB approaches compatible with CI.
 
 Readiness check: explain why a service unit test and an HTTP security test catch
 different failures.
+
+### P1.2 study notes
+
+- **Plain language:** a smoke test checks one broad, essential condition without
+  proving every behavior. Here, JUnit Jupiter finds the `@Test` method and
+  `@SpringBootTest` asks Spring Boot to create the application context. If Spring
+  cannot create required configuration or beans, context preparation fails the
+  test before the empty method can complete.
+- **Why now:** P1.1 proved the packaged application could start manually; P1.2
+  makes context creation a repeatable build check for every later increment.
+- **Repository example:** `LetsPlayApplicationTests.applicationContextLoads()`
+  uses the default mock web environment. It loads a web application context but
+  does not start embedded Tomcat or prove that port 8080 is listening.
+- **Go comparison:** a Go smoke test might call the function that assembles the
+  application and fail if construction returns an error. Spring performs that
+  assembly through its application context and reports creation failures through
+  the test extension.
+- **Common mistakes/security:** an empty method is not evidence for endpoints,
+  authorization or database behavior; using a full context test for every small
+  rule makes tests slow; a passing context must never be treated as proof that
+  security policy works.
+- **Introduced:** JUnit Jupiter 6.0.3 as resolved by Spring Boot 4.1.0,
+  `@Test`, `@SpringBootTest`, Maven Surefire reports and `clean verify`.
+- **Official references:** [Spring Boot application testing](https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html),
+  [JUnit `@Test`](https://docs.junit.org/current/api/org.junit.jupiter.api/org/junit/jupiter/api/Test.html).
+- **Check questions:** What is a Spring bean? Why can a test with an empty body
+  fail? Does the default `@SpringBootTest` open a real server port?
+- **Show me:** open the Surefire report, identify the executed test count, then
+  explain which startup failure this test would catch and which HTTP behavior it
+  cannot catch.
 
 ## S-11 — Git and Gitea CI/CD
 

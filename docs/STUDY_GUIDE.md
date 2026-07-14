@@ -28,7 +28,7 @@ large generic textbook unrelated to the repository.
 | S-08 | Passwords, authentication and tokens | P5/P6 | NOT STARTED |
 | S-09 | Roles, authorities and ownership authorization | P6/P7 | NOT STARTED |
 | S-10 | JUnit, Mockito, MockMvc and integration tests | P1 onward | INTRODUCED |
-| S-11 | Git branches, commits, PRs and Gitea Actions | P0/P2 | INTRODUCED |
+| S-11 | Git branches, commits, PRs and Gitea Actions | P0/P2 | PRACTISED |
 | S-12 | HTTPS, TLS, certificates and secret handling | P10 | NOT STARTED |
 
 ## Required shape of every expanded module
@@ -262,6 +262,34 @@ Readiness check: explain the sequence branch -> commit -> push -> CI -> PR -> me
   independently? What is the Linux wrapper command equivalent to the Windows one?
 - **Show me:** point from `runs-on: ubuntu-22.04` to the registered runner label,
   then identify the step that fixes Java 21 and the step that runs verification.
+
+### P2.2 study notes
+
+- **Plain language:** a dependency cache keeps downloaded libraries between
+  otherwise disposable CI jobs. It improves speed but is not build evidence and
+  must never replace compilation or tests.
+- **Why now:** the first fully successful `main` job spent about 68 seconds in
+  Maven even though the one context test took about 1.2 seconds. Each Docker job
+  began without the Maven dependencies that are already present in the local
+  user cache.
+- **Repository example:** `cache: maven` tells `actions/setup-java` to restore a
+  Maven cache whose key includes the runner platform, package manager and a hash
+  of the project's `pom.xml`. On a miss, `./mvnw clean verify` downloads normally;
+  after a successful job, the action saves dependencies for a later matching run.
+- **What is not cached:** generated `target/` output is still removed by `clean`.
+  The workflow still compiles, executes all tests and packages the current commit.
+  Maven settings and credentials are not added to the cache configuration.
+- **Correctness and security:** a cache service outage or miss may make the job
+  slower, but must not make the build incorrect. Hashing `pom.xml` avoids blindly
+  reusing one dependency set after declared dependencies change. Cache contents
+  are still external input, so the build remains responsible for resolving and
+  verifying the requested artifacts.
+- **Official references:** [`setup-java` dependency caching](https://github.com/actions/setup-java#caching-packages-dependencies),
+  [Gitea Runner cache](https://docs.gitea.com/runner/next/).
+- **Check questions:** Does a cache hit skip tests? What happens on a cache miss?
+  Why should a `pom.xml` change select another cache key?
+- **Show me:** identify `cache: maven`, then identify the unchanged
+  `./mvnw clean verify` step that proves the cache is only an optimization.
 
 ## S-12 — HTTPS and transport security
 

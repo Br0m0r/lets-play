@@ -23,7 +23,7 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 ## Current state
 
 - Active phase: **P2 — Gitea CI foundation**
-- Active increment: **P2.1 — Wrapper-based push and pull-request verification**
+- Active increment: **P2.2 — Maven dependency caching in Gitea Actions**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**

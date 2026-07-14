@@ -529,3 +529,122 @@ secret. A new run is required to verify the workaround.
 - Push only after separate approval and verify the feature-branch Gitea run.
 - Open a PR only after approval, verify its workflow, merge only after approval and
   verify the resulting `main` workflow before closing P2.
+
+## 2026-07-14 — P2.2 — Maven dependency caching
+
+- Branch: `ci/maven-cache`
+- Proposed/approved commit message: `ci: cache Maven dependencies in Gitea Actions`
+- Requirement IDs: REQ-O02
+- Study modules: S-01, S-10, S-11
+- Audit items: AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and non-goals
+
+Use `actions/setup-java`'s Maven dependency cache to reduce repeated downloads in
+the disposable Docker jobs while keeping the complete `clean verify` lifecycle.
+Application behavior, Java dependencies, build outputs, tests, runner credentials
+and custom cache infrastructure remain outside P2.2.
+
+### Before implementation
+
+- `main` was clean at merge commit `0b666c2`, which contains the verified P2.1
+  workflow and its narrow Gitea subpath checkout correction.
+- Corrected feature run 1980, pull-request run 1981 and merged-`main` run 1982 all
+  passed. Run 1982 selected Temurin Java 21.0.11, reported `BUILD SUCCESS` and ran
+  1 test with no failures or errors.
+- Run 1982 spent about 68 seconds in Maven while the context test itself took
+  about 1.2 seconds. Local verification took about 3 seconds because the local
+  Maven repository was already populated.
+- The runner's generated default configuration reported its cache server enabled,
+  with automatic host detection, a random free port and the default cache data
+  directory. Remote execution is still required to prove that the Docker job can
+  restore and save through that service.
+- Student understanding questions and answers: correctly explained that caching
+  does not skip tests and that a changed `pom.xml` should not blindly reuse the
+  same cache key; learned that a miss downloads dependencies normally, runs the
+  complete build and saves dependencies only after success.
+- Approved design: add only `cache: maven` to the existing setup-java step, retain
+  `./mvnw clean verify`, and document the cache boundary and pending evidence.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `.gitea/workflows/verify.yml` | Enables setup-java's Maven dependency cache | Reuse downloaded dependencies between disposable CI jobs |
+| `PLAN.md` | Sets P2.2 as the active increment | Keep the current scope visible |
+| `README.md` | Explains hit, miss, key and build behavior | Prevent the cache from being mistaken for skipped verification |
+| `docs/STUDY_GUIDE.md` | Adds repository-specific cache notes | Connect the optimization to CI correctness and security |
+| `docs/LEARNING_LOG.md` | Records scope, reasoning and actual evidence | Preserve an append-only implementation history |
+| `docs/AUDIT_PREP.md` | Records the completed P2.1 CI chain and pending P2.2 proof | Separate proven CI behavior from the new unverified cache behavior |
+
+### Implementation and execution flow
+
+Checkout still selects the commit and setup-java still selects Temurin Java 21.
+The setup-java action now attempts to restore Maven dependencies using a key based
+on the platform, package manager and `pom.xml` hash. Maven always runs
+`./mvnw clean verify`. A miss therefore downloads dependencies and continues; a
+successful job then saves dependencies for a later matching key. A hit restores
+dependencies before the same full Maven lifecycle.
+
+### Design reasoning
+
+- Why this approach: setup-java already owns JDK setup and provides Maven-aware
+  caching with one explicit input, so no second cache action or hand-written path
+  and key policy is required.
+- Alternative considered: manually configure `actions/cache`; rejected for this
+  increment because it adds configuration without a current behavior need.
+- Trade-offs: the first matching run is still a miss, changed `pom.xml` content
+  selects another key, and the runner cache service must be reachable. Cache loss
+  affects duration, not the correctness contract.
+- The cache does not include `target/`, skip Maven phases, skip tests or change the
+  packaged application. `clean` still deletes generated build output each time.
+
+### Java, Spring and annotations
+
+No Java source, Spring behavior, annotation, dependency or compilation target
+changed. The existing context smoke test remains the only test in this increment.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| P2.1 feature workflow run 1980 | Verify corrected push workflow | Passed with Java 21 and 1 successful test |
+| P2.1 pull-request workflow run 1981 | Verify PR event | Passed |
+| P2.1 merged-`main` workflow run 1982 | Verify merge result on `main` | Passed; Maven took about 68 seconds and the test about 1.2 seconds |
+| `gitea-runner.exe generate-config` | Inspect runner cache capability without changing it | Reported cache enabled by default with automatic host/port selection |
+| `.\mvnw.cmd clean verify` | Verify the unchanged local lifecycle after the YAML edit | Exit 0; `BUILD SUCCESS`; 1 test, 0 failures, 0 errors, 0 skipped; Maven time 3.356 seconds |
+| P2.2 feature/PR/`main` workflows | Prove cache miss/save/restore and unchanged verification remotely | Not run; requires approved commit, push, PR and merge workflow sequence |
+
+### Security review
+
+No credential, token, connection string or workflow secret was added. The cache
+input targets Maven dependencies; it does not configure `settings.xml`, runner
+credentials or build output for caching. The `pom.xml` hash changes the primary
+key when declared dependencies change. Remote logs must still be reviewed to
+confirm exactly what the Gitea runner saved and restored.
+
+### Problems and diagnosis
+
+No implementation or local build failure occurred. The optimization follows a
+measured CI bottleneck: the test is fast, while a fresh Docker job repeatedly
+downloads the same Maven artifacts because its local repository starts empty.
+
+### Audit explanation practice
+
+- Question: Does dependency caching skip tests, what happens on a miss, and why
+  does `pom.xml` influence the key?
+- Student's explanation: caching does not skip tests and changed dependencies
+  should not reuse the same key blindly; cache-miss behavior was initially
+  unknown.
+- Correction or missing detail: on a miss, Maven downloads normally, the full
+  build runs, and the successful job saves dependencies for a later matching run.
+
+### Remaining work
+
+- Review this diff and approve the proposed commit.
+- Push only after separate approval and inspect the feature run for a cache miss
+  followed by a successful save.
+- Open a PR only after approval and inspect its run for a cache restore.
+- Merge only after approval, verify the resulting `main` run, then close P2 or
+  correct any failure before proceeding.

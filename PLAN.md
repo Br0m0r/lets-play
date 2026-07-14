@@ -23,7 +23,7 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 ## Current state
 
 - Active phase: **P1 — Project bootstrap**
-- Active increment: **P1.1 — Minimal generated/build structure and wrapper**
+- Active increment: **P1.3 — Baseline operational README and documentation**
 - Approved architecture: **Not yet decided**
 - Approved authorization matrix: **Not yet decided**
 - Approved token approach: **Not yet decided**
@@ -130,6 +130,9 @@ completed; earlier phases may prepare supporting code.
 ### P1 — Project bootstrap
 
 - Suggested branch: `chore/project-bootstrap`.
+- This is the sole pre-CI bootstrap exception: each increment still requires
+  passing local checks, an approved push and remote-ref verification, but remains
+  `LOCALLY VERIFIED`. Do not claim a CI result before P2 creates the workflow.
 - Suggested increments:
   - P1.1 minimal generated/build structure and wrapper;
   - P1.2 application-context smoke test;
@@ -144,6 +147,8 @@ completed; earlier phases may prepare supporting code.
 - Goal: run the wrapper-based verification command on pushes and pull requests.
 - Confirm an available runner and supported Java environment before writing YAML.
 - Keep CI independent of a manually installed developer MongoDB.
+- From this phase onward, the normal increment definition of done requires a
+  passing Gitea CI result.
 - Exit gate: workflow passes on the feature branch, PR and `main`; the equivalent
   local command is documented.
 

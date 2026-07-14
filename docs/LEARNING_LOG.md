@@ -89,5 +89,312 @@ List only work intentionally deferred to named future phases.
 
 ## Entries
 
-No implementation increments have been completed yet.
+## 2026-07-14 — P1.1 — Minimal Spring Boot project bootstrap
 
+- Branch: `chore/project-bootstrap`
+- Proposed/approved commit message: `chore: bootstrap Spring Boot project`
+- Requirement IDs: REQ-O01
+- Study modules: S-01, S-03
+- Audit items: AUD-01
+- Status: LOCALLY VERIFIED
+
+### Goal and non-goals
+
+Create the smallest wrapper-based Spring Boot application that builds, packages
+and starts. Controllers, tests, persistence, security, DTOs, CI and operational
+README instructions remain outside P1.1.
+
+### Before implementation
+
+- Repository state inspected: clean `chore/project-bootstrap` at the approved
+  initial documentation baseline.
+- Concepts studied: Maven Wrapper versus global Maven; Maven coordinates versus
+  Java packages; `@SpringBootApplication` versus the `SpringApplication.run` call.
+- Student understanding questions and answers: the wrapper command and application
+  startup role were identified, then corrected to `.\mvnw.cmd` and the distinction
+  between configuration/auto-configuration and the call that starts the app.
+- Design approved: Java 21 target, Spring Boot 4.1.0, Maven Wrapper,
+  `com.mfoteino.letsplay`, artifact `lets-play` and a minimal web application.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `pom.xml` | Adds approved coordinates, Java target, Web MVC/test starters and Boot plugin | Define a reproducible executable build |
+| `mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties` | Adds the Initializr-generated Maven Wrapper using Maven 3.9.16 | Build without global Maven |
+| `.gitattributes` | Pins wrapper script line endings | Keep wrapper scripts usable across Windows and Unix |
+| `src/main/java/com/mfoteino/letsplay/LetsPlayApplication.java` | Adds the configuration root and `main` entry point | Start the Spring application context |
+| `docs/STUDY_GUIDE.md` | Expands S-01/S-03 and marks them introduced | Record concepts used in this increment |
+| `docs/LEARNING_LOG.md` | Records P1.1 scope and actual evidence | Preserve the audit explanation trail |
+| `docs/AUDIT_PREP.md` | Marks startup evidence partial | Avoid claiming an HTTP response before one exists |
+
+### Implementation and execution flow
+
+On Windows, `mvnw.cmd` obtains the pinned Maven distribution. Maven reads
+`pom.xml`, compiles `LetsPlayApplication` for Java 21 and the Boot plugin repackages
+the JAR with its runtime dependencies. Running the JAR enters `main`, which calls
+`SpringApplication.run`; Boot creates the application context and auto-configures
+Spring MVC and embedded Tomcat because the Web MVC starter is present.
+
+### Design reasoning
+
+- Why this approach: it is the smallest executable foundation for the required
+  REST API and works without a global Maven installation.
+- Alternatives considered: Gradle was unnecessary because the curriculum and
+  approved D-01 select Maven; targeting installed Java 26 would reduce auditor and
+  CI portability compared with the approved Java 21 target.
+- Trade-offs: the Web MVC test starter is declared now for P1.2, but P1.1
+  intentionally contains no test source.
+- Go comparison: Maven coordinates/dependencies overlap with `go.mod`, while the
+  plugin lifecycle and wrapper add build-tool behavior normally handled separately
+  in a Go repository.
+
+### Java, Spring and annotations
+
+`@SpringBootApplication` identifies the configuration root, enables component
+scanning below `com.mfoteino.letsplay` and enables Boot auto-configuration.
+`SpringApplication.run` actually starts and returns the application context.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| First `.\mvnw.cmd clean verify` | Resolve dependencies and build | Maven logged `BUILD SUCCESS` in 1:47, but the surrounding command timed out with exit 124 after 121 seconds |
+| Second `.\mvnw.cmd clean verify` | Cached build exits successfully | Exit 0; `BUILD SUCCESS`; one Java source compiled with `release 21`; no tests existed |
+| Controlled `java -jar target/lets-play-0.0.1-SNAPSHOT.jar` startup | Application context and web server start | Exit-check script observed Tomcat on HTTP port 8080 and `Started LetsPlayApplication` in 0.879 seconds using Java 26.0.1, then stopped the launched PID |
+| Post-start process/port check | No verification process remains | Launched PID absent and no listener on port 8080 |
+
+### Security review
+
+No request input, credentials, tokens, database configuration or sensitive
+response model exists. Only the two dependencies needed for the imminent MVC
+application and its tests were introduced. Generated build output remains ignored.
+
+### Problems and diagnosis
+
+The first build downloaded the Maven/Spring dependency graph and exceeded the
+outer command timeout even though Maven reached `BUILD SUCCESS`. Re-running with
+the populated cache produced an unambiguous exit code 0. No build defect was
+hidden or treated as verified solely from the timed-out command.
+
+### Audit explanation practice
+
+- Question: What starts the application, and what does the annotation do?
+- Student's explanation: `@SpringBootApplication` starts the app.
+- Correction or missing detail: `main` calls `SpringApplication.run` to start it;
+  the annotation supplies the configuration root, scanning and auto-configuration.
+
+### Remaining work
+
+- P1.2 adds and verifies the application-context smoke test.
+- P1.3 documents the baseline build/run procedure.
+- P2 adds Gitea CI; no workflow exists yet.
+
+## 2026-07-14 — P1.2 — Application-context smoke test
+
+- Branch: `chore/project-bootstrap`
+- Proposed/approved commit message: `test: add application context smoke test`
+- Requirement IDs: REQ-O01
+- Study modules: S-03, S-10
+- Audit items: AUD-01
+- Status: LOCALLY VERIFIED
+
+### Goal and non-goals
+
+Add one repeatable test proving that Spring Boot can create the current application
+context. This increment does not start a real server, call an endpoint, use mocks,
+connect to MongoDB or test business/security behavior.
+
+### Before implementation
+
+- Repository state inspected: clean and synchronized
+  `chore/project-bootstrap` after the remotely verified P1.1 commits.
+- Concepts studied: Spring beans, JUnit Jupiter test discovery,
+  `@SpringBootTest`, context failures and mock versus real web environments.
+- Student understanding questions and answers: asked what a bean is and correctly
+  identified that the default smoke test does not prove port 8080 is listening.
+  A bean was explained as a Java object created and managed by Spring.
+- Design approved: one default `@SpringBootTest` with an empty `@Test` method,
+  using the existing test starter and no additional dependency.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `src/test/java/com/mfoteino/letsplay/LetsPlayApplicationTests.java` | Adds the context smoke test | Fail the build when the application context cannot be created |
+| `PLAN.md` | Advances the active increment to P1.2 | Keep execution state accurate |
+| `docs/STUDY_GUIDE.md` | Introduces S-10 and corrects JUnit 5 to the resolved JUnit Jupiter stack | Teach the technology actually used by Boot 4.1.0 |
+| `docs/LEARNING_LOG.md` | Records P1.2 scope, reasoning and results | Preserve chronological evidence |
+| `docs/AUDIT_PREP.md` | Adds the passing smoke-test evidence to AUD-01 | Connect startup configuration to a repeatable check |
+
+### Implementation and execution flow
+
+Maven Surefire discovers the package-private method through JUnit Jupiter's
+`@Test`. Before the method runs, `@SpringBootTest` locates
+`LetsPlayApplication`, creates a mock web application context through Spring Boot
+and initializes its beans. An exception during that preparation fails the test.
+The empty method adds no second behavior assertion.
+
+### Design reasoning
+
+- Why this approach: it is the smallest automated regression check for the P1.1
+  application configuration.
+- Alternatives considered: `RANDOM_PORT` would start a real server but duplicates
+  P1.1 startup evidence without an endpoint to call; Mockito is unnecessary
+  because no collaborator is isolated.
+- Trade-offs: a full context is broader and slower than a unit test, but at this
+  stage there is no smaller application component with behavior to unit-test.
+- Go comparison: the closest equivalent is testing that application assembly
+  completes without returning an error; it does not replace handler unit tests.
+
+### Java, Spring and annotations
+
+JUnit Jupiter 6.0.3 is supplied transitively by Spring Boot 4.1.0's test starter.
+`@Test` marks the method for discovery. `@SpringBootTest` integrates JUnit with
+Spring Boot and uses `WebEnvironment.MOCK` by default, so no real web server port
+is opened.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `.\mvnw.cmd dependency:tree "-Dincludes=org.junit.jupiter:*"` | Identify the project-resolved JUnit version | Exit 0; resolved `org.junit.jupiter:junit-jupiter:6.0.3` through the Boot test starter |
+| `.\mvnw.cmd clean verify` | Compile, run one smoke test and package | Exit 0; `BUILD SUCCESS`; tests run: 1, failures: 0, errors: 0, skipped: 0 |
+| Surefire report review | Persist the same test totals | `LetsPlayApplicationTests`: 1 test in 1.077 seconds with no failures/errors/skips |
+| Port check after the test | Default mock environment leaves no HTTP listener | No listener on port 8080 |
+
+### Security review
+
+The test contains no credentials, request data, response data or logs of sensitive
+values. It proves only context creation and makes no security or authorization
+claim. No production dependency was added.
+
+### Problems and diagnosis
+
+The successful test emitted a Mockito dynamic-agent warning on Java 26 even though
+no mock is used; Mockito is present through the approved test starter. This is not
+a test failure. Adding agent configuration would expand P1.2 without testing its
+goal, so the warning is recorded for later test-infrastructure review rather than
+silenced.
+
+### Audit explanation practice
+
+- Question: What is a bean, and does this test prove the server is listening?
+- Student's explanation: asked for the bean concept and said the port is not proven.
+- Correction or missing detail: a bean is a Java object whose creation/lifecycle
+  Spring manages; missing required beans fail context preparation. The default
+  mock environment does not start the embedded server.
+
+### Remaining work
+
+- P1.3 documents the baseline build/run procedure.
+- AUD-01 remains partial until an application response is implemented and the
+  auditor-facing procedure is executed.
+- P2 adds the first Gitea CI workflow and investigates runner availability.
+
+## 2026-07-14 — P1.3 — Baseline operational README
+
+- Branch: `chore/project-bootstrap`
+- Proposed/approved commit message: `docs: add baseline run instructions`
+- Requirement IDs: REQ-O01
+- Study modules: S-01, S-03, S-10
+- Audit items: AUD-01
+- Status: LOCALLY VERIFIED
+
+### Goal and non-goals
+
+Give an auditor an accurate Windows/PowerShell procedure to inspect Java, build,
+test and start the P1 application. This increment does not invent an endpoint or
+document future MongoDB, authentication, HTTPS or CI behavior as available.
+
+### Before implementation
+
+- Repository state inspected: clean and synchronized
+  `chore/project-bootstrap` after the remotely verified P1.2 commit; no README
+  existed.
+- Concepts studied: operational documentation as a reproducible contract,
+  prerequisites versus wrapper-owned tooling and application responses versus
+  framework-generated responses.
+- Student understanding questions and answers: correctly explained that global
+  Maven is unnecessary and that `/` cannot prove an application endpoint exists
+  while there is no application controller.
+- Design approved: document the Java/Maven Wrapper build, packaged-JAR startup,
+  current limitations/configuration and links to the owning project documents.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `README.md` | Adds prerequisites, clone/build/test/run commands, expected evidence, limitations and document links | Provide the P1 auditor workflow without overstating functionality |
+| `PLAN.md` | Advances the active increment to P1.3 | Keep phase execution state accurate |
+| `docs/LEARNING_LOG.md` | Records P1.3 decisions and actual command results | Preserve reproducible implementation evidence |
+| `docs/AUDIT_PREP.md` | Points AUD-01 to the README and executed P1 procedure | Keep the remaining endpoint gap visible |
+
+### Implementation and execution flow
+
+The auditor checks Java, uses the repository's `mvnw.cmd` to clean, compile, run
+the context smoke test and package the executable JAR, then launches that JAR with
+`java -jar`. The Boot plugin's repackaged archive contains the runtime dependencies;
+`main` creates the context and embedded Tomcat listens on port 8080 until the
+operator stops the process.
+
+### Design reasoning
+
+- Why this approach: it documents only the Windows/PowerShell environment selected
+  by D-02 and the commands exercised in this phase.
+- Alternatives considered: documenting a global Maven installation would defeat
+  the wrapper; curl/Postman examples would imply an endpoint that does not exist.
+- Trade-offs: the baseline README explicitly defers most final README sections;
+  later phases must extend the owning sections as real behavior is verified.
+- Go comparison: the wrapper command fills the role of a reproducible project
+  build entry point, while the executable Boot JAR is the runnable artifact.
+
+### Java, Spring and annotations
+
+No annotation or production Java behavior changed. The README distinguishes the
+Java 21 compilation target from the Java 26.0.1 runtime used for local verification
+and explains that `mvnw.cmd` removes the global Maven prerequisite.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `.\mvnw.cmd clean verify` | Execute the documented clean build and smoke test | Exit 0; `BUILD SUCCESS`; 1 test, 0 failures, 0 errors, 0 skipped |
+| Controlled launch equivalent to `java -jar .\target\lets-play-0.0.1-SNAPSHOT.jar` | Observe the two README readiness messages | Exit 0; Tomcat reported port 8080 and `Started LetsPlayApplication` in 0.819 seconds |
+| Post-launch PID/port check | Verification process is fully stopped | Exit 0; launched PID absent and port 8080 had no listener |
+
+### Security review
+
+The README includes no credentials, tokens, connection strings or machine-specific
+absolute paths. It states that P1 has no required environment variables and warns
+against adding secrets. It makes no authentication, HTTPS or production-readiness
+claim.
+
+### Problems and diagnosis
+
+Two auxiliary startup scripts produced inconclusive cleanup assertions: an
+instantaneous `Get-NetTCPConnection` query missed the newly started listener, and
+a custom TCP poll briefly reported reachability after shutdown even though a
+follow-up OS check found no process/listener. A third optional local HTTP probe
+could not load `System.Net.Http.HttpClient` in this PowerShell environment. These
+probes were removed from the acceptance command rather than hidden. The final
+controlled start returned exit 0 from the documented readiness checks, followed
+by a separate exit-0 PID/listener cleanup check.
+
+The existing non-failing Mockito dynamic-agent warning on Java 26 also appeared
+during `clean verify`; its status and deferral remain documented in P1.2.
+
+### Audit explanation practice
+
+- Question: Does the auditor need Maven, and does `/` prove an endpoint exists?
+- Student's explanation: no global Maven is needed; no application controller
+  exists, so a framework response does not prove an application endpoint.
+- Correction or missing detail: none for these two distinctions.
+
+### Remaining work
+
+- AUD-01 remains partial until an application endpoint can be called and the final
+  clean-setup procedure is executed in P11.
+- P2 adds and verifies Gitea CI and documents its local-equivalent command.
+- Later phases add environment, MongoDB, HTTPS, authentication, endpoint and manual
+  request instructions to the README only after those behaviors exist.

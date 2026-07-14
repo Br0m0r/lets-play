@@ -9,6 +9,7 @@ not yet expose an application API endpoint.
 - Spring Boot 4.1.0 with a Java 21 compilation target.
 - Maven Wrapper-based build; a global Maven installation is not required.
 - One application-context smoke test.
+- Gitea Actions workflow configured for pushes and pull requests.
 - No MongoDB connection or required environment variables yet.
 - No controllers, authentication, authorization or HTTPS yet.
 
@@ -44,6 +45,24 @@ Run the project-owned Maven Wrapper:
 
 A successful P1.2 build reports one test with no failures or errors and ends with
 `BUILD SUCCESS`. Generated output is written under `target/` and is not committed.
+
+## Continuous integration
+
+`.gitea/workflows/verify.yml` requests the repository's `ubuntu-22.04` runner,
+checks out the commit, selects Temurin Java 21 and runs:
+
+```sh
+./mvnw clean verify
+```
+
+On the approved Windows development environment, the equivalent command is:
+
+```powershell
+.\mvnw.cmd clean verify
+```
+
+The workflow configuration alone is not proof of a passing run. The actual result
+must be checked in Gitea Actions after each relevant push, pull request and merge.
 
 ## Run the packaged application
 

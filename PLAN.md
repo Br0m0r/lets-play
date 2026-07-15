@@ -23,7 +23,7 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 ## Current state
 
 - Active phase: **P3 — MongoDB persistence foundation**
-- Active increment: **P3.2 — User and Product MongoDB documents**
+- Active increment: **P3.3 — Repositories, uniqueness and persistence tests**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**

@@ -25,12 +25,12 @@ features are verified; do not mark planned behavior as complete.
 | AUD-08 | Submit invalid/malformed input and receive suitable 4XX | REQ-S02/E01 | P4 onward | NOT IMPLEMENTED | — | — |
 | AUD-09 | Confirm stored passwords are encoded | REQ-S01 | P5 | NOT IMPLEMENTED | — | — |
 | AUD-10 | Confirm password/hash is absent from responses/logs | REQ-S03 | P4/P5 | NOT IMPLEMENTED | — | — |
-| AUD-11 | Review MongoDB query/input safety | REQ-S04 | P3/P10 | PARTIAL | MongoDB configuration; `UserDocument`; `ProductDocument`; connection/mapping tests | Environment-based connection and fixed document mapping pass locally and in CI; no client input or application query path exists yet, so repository/query-safety evidence remains pending |
+| AUD-11 | Review MongoDB query/input safety | REQ-S04 | P3/P10 | PARTIAL | `UserRepository`; `ProductRepository`; repository integration tests | Local verification and Gitea run 2005 prove derived queries bind constrained values and `{\"$ne\": null}` remains email text; later service/HTTP input paths and final P10 review remain pending |
 | AUD-12 | Run and call the application over HTTPS | REQ-S05 | P10 | NOT IMPLEMENTED | — | — |
 | AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | PARTIAL | `UserDocument`; `ProductDocument` | Local verification and Gitea run 2001 verify data collection, `_id` and renamed-field behavior; controller and validation annotations remain unimplemented |
 | AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | CI VERIFIED | Constructor in `MongoConnectionIntegrationTests` | Local verification and Gitea run 1997 constructed the test with an injected final `MongoTemplate` and passed its real ping; production injection evidence can be added when an application service exists |
 | AUD-15 | Verify security annotations and their behavior | REQ-Q03 | P7 | NOT IMPLEMENTED | — | — |
-| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P3.1 feature/PR/main runs 1997–2000 passed with the MongoDB service; P3.2 feature run 2001 restored the Maven cache, passed 4 tests and reported `BUILD SUCCESS` |
+| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P3.1/P3.2 feature, PR and main runs through 2004 passed; P3.3 feature run 2005 restored the cache, executed the repository suite and passed all 8 tests |
 
 ## Authorization matrix
 
@@ -62,6 +62,7 @@ source of truth.
 | `@Document` | Explicit `users` and `products` collection mapping | `UserDocument`; `ProductDocument` | Local and Gitea run 2001 mapping tests resolve both collection names | CI VERIFIED |
 | `@Id` | Map Java IDs to MongoDB `_id` | `UserDocument.id`; `ProductDocument.id` | Local and Gitea run 2001 mapping tests assert both `_id` keys | CI VERIFIED |
 | `@Field` | Preserve required storage keys where clearer Java names differ | `UserDocument.passwordHash`; `ProductDocument.ownerId` | Local and Gitea run 2001 assert `password`/`userId` and reject Java-only key names | CI VERIFIED |
+| `@Indexed` | Enforce exact stored-email uniqueness | `UserDocument.email` | Local and Gitea run 2005 verify named unique index and duplicate rejection | CI VERIFIED |
 | `@RestController` | REST controller | TBD | HTTP test | NOT IMPLEMENTED |
 | `@RequestMapping` | Resource base path | TBD | HTTP test | NOT IMPLEMENTED |
 | `@GetMapping` | Read operation | TBD | HTTP test | NOT IMPLEMENTED |

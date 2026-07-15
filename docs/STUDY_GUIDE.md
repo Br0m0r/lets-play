@@ -206,6 +206,40 @@ handwritten implementation.
   then point from `@Id`/`@Field` to the corresponding `_id`, `password` and
   `userId` mapping assertions.
 
+### P3.3 study notes
+
+- **Repository proxy:** `UserRepository` and `ProductRepository` are interfaces.
+  Spring Data creates runtime implementations that supply inherited CRUD methods
+  from `MongoRepository`; there is no handwritten query implementation to keep in
+  sync with those standard operations.
+- **Derived queries:** Spring parses `findByEmail`, `existsByEmail` and
+  `findAllByOwnerId` into constrained queries using Java property names and the
+  document mapping metadata. Arguments are bound as values rather than accepted as
+  client-built BSON query documents.
+- **Injection evidence:** the repository test passes `{\"$ne\": null}` as an
+  email argument. It is treated as an ordinary string and matches nothing; it does
+  not become MongoDB's `$ne` operator.
+- **Unique index:** `@Indexed(unique = true)` describes an exact unique index on
+  email. Because automatic index creation is disabled by default, the project
+  explicitly enables `spring.data.mongodb.auto-index-creation`. The test verifies
+  the named index exists and that MongoDB rejects a second identical email.
+- **Race condition:** `existsByEmail` can improve an application response, but two
+  concurrent requests could both observe false before either saves. The database
+  index evaluates each write and is the final constraint that prevents both from
+  succeeding.
+- **Normalization boundary:** the exact index is case-sensitive, so differently
+  cased strings are distinct. P5 must normalize email before checking and saving;
+  P3.3 does not silently invent that service behavior.
+- **Test isolation:** repository tests delete Product and User records before and
+  after each test. Compose has no persistent volume, so local/CI databases are
+  disposable as an additional isolation boundary.
+- **Check answers:** the student recognized the unique index as the final database
+  constraint, correctly rejected raw-query string construction and correctly
+  expected case variants to remain distinct. The check-then-write race and derived
+  parameter binding were clarified.
+- **Show me:** trace a repository method name to its document property, then point
+  to the duplicate-email exception assertion and the operator-like string test.
+
 ## S-06 — DTOs, mapping and validation
 
 Study: persistence document versus request/response/auth DTO; mapping; immutable

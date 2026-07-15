@@ -3,6 +3,7 @@ package com.mfoteino.letsplay.user;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
+import org.springframework.data.mongodb.core.index.Indexed;
 
 @Document(collection = "users")
 public class UserDocument {
@@ -12,6 +13,7 @@ public class UserDocument {
 
 	private String name;
 
+	@Indexed(name = "uk_users_email", unique = true)
 	private String email;
 
 	@Field("password")

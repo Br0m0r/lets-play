@@ -824,3 +824,94 @@ state before Maven ran.
 - Review, commit and push this remote-evidence update only after approval.
 - Open a pull request only after separate approval, then verify its workflow,
   approved merge and resulting `main` workflow before P3.3.
+
+## 2026-07-15 — P3.3 — Repositories, uniqueness and persistence tests
+
+- Branch: `feature/persistence-foundation`
+- Proposed commit message: `feat(persistence): add MongoDB repositories`
+- Requirement IDs: REQ-F01, REQ-F02, REQ-S04, REQ-O02
+- Study modules: S-05, S-10
+- Audit items: AUD-11, AUD-13, AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and non-goals
+
+Add Spring Data repositories for both documents, enforce exact stored-email
+uniqueness with a real MongoDB index and verify CRUD, derived queries, duplicate
+rejection and operator-like input against the disposable database. Services,
+controllers, DTOs, HTTP behavior, validation, normalization, password encoding,
+authentication and authorization remain outside P3.3.
+
+### Before implementation and approved design
+
+- P3.2 PR #6 passed pull-request run 2003, was manually merged as `0fd5b0b` and
+  passed merged-`main` run 2004 with 4 tests and `BUILD SUCCESS`.
+- The preserved phase branch was fast-forwarded to verified `main` before P3.3.
+- Spring Data MongoDB 5.1 documents that automatic index creation must be enabled
+  explicitly. Spring Boot 4.1 exposes
+  `spring.data.mongodb.auto-index-creation`, which was selected as the smallest
+  way to activate the document's named `@Indexed` definition for this project.
+- Repositories use inherited CRUD plus derived methods: User email lookup/existence
+  and Product owner lookup. No raw `Document`, JSON query or client-built operator
+  path was approved.
+- The email index enforces exact stored-string uniqueness. Case normalization is
+  intentionally deferred to P5, where the service can normalize before both check
+  and save.
+- The student identified the database index as the final constraint, rejected raw
+  string query construction and correctly expected case variants to remain
+  distinct. The race between `existsByEmail` and `save`, plus value binding in a
+  derived query, was explained before approval.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `UserDocument.java` | Adds named unique index metadata to email | State the final exact uniqueness constraint with the persisted field |
+| `UserRepository.java` | Adds MongoRepository CRUD and email-derived methods | Support future registration/login without raw query construction |
+| `ProductRepository.java` | Adds MongoRepository CRUD and owner-derived lookup | Support future ownership behavior through a constrained property query |
+| `application.properties` | Explicitly enables annotated MongoDB index creation | Make the unique index exist in local, CI and application environments |
+| `MongoRepositoryIntegrationTests.java` | Tests real CRUD, derived queries, index, duplicates and operator-like text | Prove repository and database behavior rather than interface shape alone |
+| `PLAN.md` | Sets P3.3 as the active increment | Keep approved scope visible |
+| `docs/STUDY_GUIDE.md` | Adds repository, index, race and binding notes | Connect framework behavior to verified project evidence |
+| `docs/LEARNING_LOG.md` | Records approved scope and actual local results | Preserve the chronological learning trail |
+| `docs/AUDIT_PREP.md` | Adds repository/query and local index evidence | Advance AUD-11 without claiming future input paths are complete |
+
+### Implementation and security boundary
+
+Spring generates repository proxy implementations at application-context startup.
+Inherited CRUD operates on the document and ID types declared by each interface.
+Derived method names constrain query shape to known document properties; input is
+bound as a value. The operator-like string test demonstrates that `$ne` text does
+not become an operator.
+
+`@Indexed(name = "uk_users_email", unique = true)` plus explicit auto-index
+creation makes MongoDB reject an identical second stored email. A preliminary
+`existsByEmail` call remains useful later for a friendly conflict response but is
+not the final guarantee because check and save are separate operations. No
+plaintext password behavior, client role selection or ownership authorization was
+introduced. Test values labelled encoded are placeholders, not proof of encoding.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `docker compose up --detach --wait` | Start a clean pinned MongoDB service | Exit 0; container reported `Healthy` |
+| `MONGODB_URI=... .\mvnw.cmd clean verify` | Run all mapping, connection and repository checks | Exit 0; `BUILD SUCCESS`; 8 tests, 0 failures, 0 errors, 0 skipped; Maven time 4.593 seconds |
+| User repository test | Generated ID, CRUD, `findByEmail`, `existsByEmail` | Passed |
+| Product repository test | CRUD and `findAllByOwnerId` | Passed |
+| Unique index/duplicate test | Named index exists and second exact email fails | Passed with expected `DuplicateKeyException` |
+| Operator-like email test | `$ne`-looking text remains a literal unmatched value | Passed; repository count remained 1 |
+| `docker compose down` | Remove test records with the container/network | Exit 0; container and network removed |
+| P3.3 feature workflow | Repeat all 8 tests through the Gitea MongoDB service | Not run; requires approved commit and push |
+
+### Problems and diagnosis
+
+No implementation, index creation, repository query, cleanup or build failure
+occurred. Spring reported two discovered MongoDB repository interfaces, and each
+test's before/after cleanup completed against the disposable database.
+
+### Remaining work
+
+- Review the complete diff and approve or revise the proposed commit.
+- Commit only after approval, push only after separate approval and inspect the
+  feature workflow before any pull request or P4 work.

@@ -23,7 +23,7 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 ## Current state
 
 - Active phase: **P5 — Safe user creation**
-- Active increment: **P5.1 — Password-encoder foundation**
+- Active increment: **P5.2 — Safe registration service**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -188,6 +188,11 @@ completed; earlier phases may prepare supporting code.
   roles and encode passwords with `PasswordEncoder` before persistence.
 - P5.1 adds only the encoder dependency, Spring bean and behavior test. It does
   not add a registration service, database write or HTTP endpoint.
+- P5.1 commit `b7079c9` passed feature-branch Gitea run 2015 with all 21 tests.
+- P5.2 lowercases valid emails with `Locale.ROOT` without trimming, assigns the
+  fixed `user` role, encodes before document construction and translates both an
+  early duplicate check and the final unique-index race into one safe exception.
+- P5.2 remains service-only; HTTP exposure and 409 mapping are deferred.
 - Before a registration endpoint is introduced, approve its exposure, initial
   admin bootstrap, exact email normalization and duplicate-email response.
 - Do not create an endpoint that can store a plaintext password, even temporarily.

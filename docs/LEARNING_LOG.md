@@ -1151,3 +1151,83 @@ its pinned container after an approved push.
   public role and the safe service write flow before any write path exists.
 - Public registration exposure and initial-admin bootstrap must be approved before
   a production registration endpoint is added.
+
+## 2026-07-15 — P5.2 — Safe registration service
+
+- Branch: `feature/secure-registration`
+- Proposed commit message: `feat(user): add safe registration service`
+- Requirement IDs: REQ-F01, REQ-E01, REQ-S01, REQ-S03
+- Study modules: S-03, S-05, S-06, S-07, S-08, S-10
+- Audit items: AUD-09, AUD-10, AUD-14, AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and non-goals
+
+Create the first application write path for a normal user while making it
+impossible for that path to construct a persistence document with plaintext or a
+client-selected role. HTTP controllers, public exposure, 409 response mapping,
+authentication, admin bootstrap and authorization remain outside P5.2.
+
+### Before implementation and approved design
+
+- P5.1 commit `b7079c9` passed Gitea feature run 2015 with all 21 tests.
+- The student approved the recommended service scope after the reasons for the
+  unique index, fixed `user` role and case-insensitive canonical account key were
+  explained.
+- Valid emails are lowercased with `Locale.ROOT`; surrounding whitespace is not
+  trimmed and remains invalid at the DTO boundary.
+- `existsByEmail` provides an early duplicate failure, while the existing unique
+  index remains the final concurrency constraint. Both paths become one safe
+  `DuplicateEmailException` without retaining database details.
+- The approved service returns only `UserResponse` and uses an explicit
+  `@Autowired` constructor with final repository and encoder dependencies.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `DuplicateEmailException.java` | Defines one fixed duplicate-account failure | Keep email and MongoDB exception details out of the application error |
+| `UserRegistrationService.java` | Normalizes, checks, encodes, fixes role, saves and maps | Centralize the only safe User creation sequence |
+| `UserRegistrationServiceTests.java` | Simulates a save-time unique-index race | Prove database duplicate details are translated and discarded |
+| `UserRegistrationServiceIntegrationTests.java` | Writes through the service to real MongoDB | Prove canonical email, fixed role, encoded storage and safe response/logs |
+| `ApiDtoValidationTests.java` | Rejects surrounding email whitespace | Prove the approved reject-rather-than-trim boundary |
+| Plan/study/log/audit documents | Records policy, concepts and observed evidence | Keep phase and audit claims accurate |
+
+### Execution and security boundary
+
+`register` lowercases the email before both the early lookup and save. Only after
+the early check passes does it call `PasswordEncoder.encode`; the resulting hash,
+not the raw request password, is passed to `UserDocument`. The role is a private
+service constant set to `user`. A successful save is mapped to `UserResponse`,
+which has no password component.
+
+If MongoDB rejects the save because another request won the race, the service
+throws a new fixed `DuplicateEmailException`. It deliberately does not attach the
+database exception, whose text can include stored values. No production logging
+was added. The integration test captures existing output and proves it contains
+neither the test plaintext nor the generated hash.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused service tests | Run service unit and real-Mongo integration behavior | Exit 0; `BUILD SUCCESS`; 3 tests passed; Maven time 4.059 seconds |
+| Real registration write | Store canonical identity and encoded credential | Passed; email became `ada@example.com`, role was `user`, hash used `{bcrypt}`, differed from plaintext and matched through the encoder |
+| Response/log boundary | Exclude both credential forms | Passed; serialized `UserResponse` and captured output contained neither plaintext nor stored hash |
+| Normalized duplicate | Treat email case variants as one account | Passed; second registration raised the fixed exception and repository count remained 1 |
+| Save-time duplicate race | Translate the database constraint failure | Passed; fixed message, no cause retained, and the document contained only normalized email, encoded value and `user` role |
+| Deprecation diagnostic compile | Identify the focused-run warning | Found only a deprecated AssertJ exception-capture helper in the new unit test; replaced with JUnit `assertThrows` |
+| Interim complete Maven `clean verify` with deprecation details | Run every application, API, persistence and service test without the new warning | Exit 0; `BUILD SUCCESS`; 24 tests, 0 failures/errors/skips; Maven time 5.193 seconds; no P5.2 deprecation warning |
+| Focused DTO validation test | Prove surrounding email whitespace is rejected | Exit 0; `BUILD SUCCESS`; 7 tests passed; Maven time 2.017 seconds |
+| Final complete Maven `clean verify` with deprecation details | Re-run the complete suite including the whitespace policy | Exit 0; `BUILD SUCCESS`; 25 tests, 0 failures/errors/skips; Maven time 5.320 seconds; no P5.2 deprecation warning |
+| `docker compose down` | Remove the disposable MongoDB container and network | Exit 0; container and network removed |
+
+The unchanged host-Java Mockito dynamic-agent warning remains documented. CI will
+verify the Java 21 target and MongoDB service after an approved push.
+
+### Remaining work
+
+- Before P5.3, approve whether registration is public and how the initial admin is
+  created without allowing public admin selection.
+- P5.3 can then add the smallest POST endpoint and map `DuplicateEmailException`
+  to a fixed 409 Problem Detail with full MockMvc/MongoDB coverage.

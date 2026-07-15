@@ -656,7 +656,7 @@ downloads the same Maven artifacts because its local repository starts empty.
 - Requirement IDs: REQ-F01, REQ-F02, REQ-S04, REQ-O02
 - Study modules: S-05, S-10, S-11
 - Audit items: AUD-11, AUD-14, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and non-goals
 
@@ -696,7 +696,7 @@ persistent volumes, Testcontainers and Docker-socket access remain outside P3.1.
 | `README.md` | Documents local Mongo start/test/stop and configuration | Make the verified setup reproducible by a student or auditor |
 | `docs/STUDY_GUIDE.md` | Adds P3.1 MongoDB, integration-test and socket-safety notes | Connect concepts to the repository's actual implementation |
 | `docs/LEARNING_LOG.md` | Records approved scope, reasoning and observed checks | Preserve the chronological learning trail |
-| `docs/AUDIT_PREP.md` | Records partial Mongo safety and local injection evidence | Avoid claiming CRUD/query or P3.1 CI evidence prematurely |
+| `docs/AUDIT_PREP.md` | Records partial Mongo safety and local/CI injection evidence | Separate proven connectivity from still-pending CRUD/query safety |
 
 ### Implementation and execution flow
 
@@ -725,7 +725,8 @@ for later P3 increments.
 | `MONGODB_URI=... .\mvnw.cmd clean verify` | Build and run context plus real connection tests | Exit 0; `BUILD SUCCESS`; 2 tests, 0 failures, 0 errors, 0 skipped; Maven time 11.036 seconds |
 | `MongoConnectionIntegrationTests` | Receive MongoDB ping success through injected `MongoTemplate` | Passed; returned numeric `ok` equal to `1.0` |
 | `docker compose down` | Remove temporary container and network | Exit 0; container and `lets-play_default` network removed |
-| P3.1 feature workflow | Prove service support, hostname resolution and ping in Gitea | Not run; requires approved commit and push |
+| P3.1 feature workflow run 1997 | Prove service support, hostname resolution and ping in Gitea | Passed on runner `lets-play-docker`; created `mongo:8.0.26` on the job network; 2 tests passed; `BUILD SUCCESS`; Maven time 1:50 |
+| P3.1 Maven dependency cache | Handle the expected new key after `pom.xml` changed | Cache miss; successful run saved a new roughly 58 MB cache |
 
 ### Problems and diagnosis
 
@@ -737,7 +738,6 @@ download time, not a Maven or integration-test failure.
 
 ### Remaining work
 
-- Review the complete diff and approve or revise the proposed commit.
-- Commit only after approval, then push only after separate approval.
-- Inspect the P3.1 feature workflow and correct any service-container failure
-  before opening a pull request or starting P3.2.
+- Review, commit and push this remote-evidence update only after approval.
+- Open a pull request only after separate approval, verify its workflow, merge
+  only after approval and verify the resulting `main` workflow before P3.2.

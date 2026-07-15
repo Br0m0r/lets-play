@@ -749,7 +749,7 @@ download time, not a Maven or integration-test failure.
 - Requirement IDs: REQ-F01, REQ-F02, REQ-Q01, REQ-O02
 - Study modules: S-05, S-10
 - Audit items: AUD-11, AUD-13, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and non-goals
 
@@ -811,7 +811,7 @@ P4 will introduce separate response DTOs that cannot serialize password data.
 | User mapping test | Resolve `users`, `_id`, `password`, and exclude `passwordHash` | Passed |
 | Product mapping test | Resolve `products`, `_id`, `userId`, and exclude `ownerId` | Passed |
 | `docker compose down` | Remove temporary container and network | Exit 0; container and network removed |
-| P3.2 feature workflow | Verify mapping plus real MongoDB connection in Gitea | Not run; requires approved commit and push |
+| P3.2 feature workflow run 2001 | Verify mapping plus real MongoDB connection in Gitea | Passed on `lets-play-docker`; cache restored; 4 tests passed; `BUILD SUCCESS`; Maven time 3.952 seconds |
 
 ### Problems and diagnosis
 
@@ -821,6 +821,6 @@ state before Maven ran.
 
 ### Remaining work
 
-- Review the diff and answer the three study questions.
-- Commit only after approval, then push only after separate approval and inspect
-  the feature workflow before any pull request or P3.3 work.
+- Review, commit and push this remote-evidence update only after approval.
+- Open a pull request only after separate approval, then verify its workflow,
+  approved merge and resulting `main` workflow before P3.3.

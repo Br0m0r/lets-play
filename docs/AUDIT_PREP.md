@@ -23,14 +23,14 @@ features are verified; do not mark planned behavior as complete.
 | AUD-06 | Access Product GET anonymously | REQ-F04 | P7/P9 | NOT IMPLEMENTED | — | — |
 | AUD-07 | Update/delete/read a missing resource safely | REQ-E01/E02 | P8/P9 | NOT IMPLEMENTED | — | — |
 | AUD-08 | Submit invalid/malformed input and receive suitable 4XX | REQ-S02/E01 | P4 onward | PARTIAL | `ApiExceptionHandler`; validated request DTOs | Full-context MockMvc tests receive safe RFC 9457 400 responses for invalid fields and malformed JSON through a test-only controller; Gitea run 2011 passed the complete 20-test suite for `825ac2b`; production CRUD endpoints remain pending |
-| AUD-09 | Confirm stored passwords are encoded | REQ-S01 | P5 | NOT IMPLEMENTED | — | — |
+| AUD-09 | Confirm stored passwords are encoded | REQ-S01 | P5 | PARTIAL | `PasswordEncodingConfiguration`; `PasswordEncoderTests` | Local test proves the Spring `PasswordEncoder` uses salted bcrypt output and verifies through `matches`; no application registration persistence path exists yet |
 | AUD-10 | Confirm password/hash is absent from responses/logs | REQ-S03 | P4/P5 | PARTIAL | `UserResponse`; `UserResponseMapper`; redacted `UserCreateRequest`; logging guard | Serialization, mapping and captured-log checks passed in Gitea run 2011; no password response field, hash value or plaintext sentinel was exposed; future production endpoints and final log review remain pending |
 | AUD-11 | Review MongoDB query/input safety | REQ-S04 | P3/P10 | PARTIAL | `UserRepository`; `ProductRepository`; repository integration tests | Local verification and Gitea run 2005 prove derived queries bind constrained values and `{\"$ne\": null}` remains email text; later service/HTTP input paths and final P10 review remain pending |
 | AUD-12 | Run and call the application over HTTPS | REQ-S05 | P10 | NOT IMPLEMENTED | — | — |
 | AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | PARTIAL | `UserDocument`; `ProductDocument`; request DTO records | Data and validation annotations are CI verified through Gitea run 2011; resource-controller annotations remain unimplemented |
 | AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | CI VERIFIED | Constructor in `MongoConnectionIntegrationTests` | Local verification and Gitea run 1997 constructed the test with an injected final `MongoTemplate` and passed its real ping; production injection evidence can be added when an application service exists |
 | AUD-15 | Verify security annotations and their behavior | REQ-Q03 | P7 | NOT IMPLEMENTED | — | — |
-| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P3 runs through merged-main 2008 passed; P4.1 feature run 2009 passed 16 tests for `650e6b3`; P4.2 feature run 2011 passed 20 tests for `825ac2b` |
+| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P4 feature run 2012, PR run 2013 and merged-main run 2014 passed through merge `4333041`; P5.1 is locally verified and awaits its feature run |
 
 ## Authorization matrix
 

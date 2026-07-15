@@ -25,7 +25,7 @@ large generic textbook unrelated to the repository.
 | S-05 | MongoDB and Spring Data MongoDB | P3 | PRACTISED |
 | S-06 | DTOs, mapping and Bean Validation | P4 | PRACTISED |
 | S-07 | Exceptions and global HTTP error handling | P4 | PRACTISED |
-| S-08 | Passwords, authentication and tokens | P5/P6 | NOT STARTED |
+| S-08 | Passwords, authentication and tokens | P5/P6 | INTRODUCED |
 | S-09 | Roles, authorities and ownership authorization | P6/P7 | NOT STARTED |
 | S-10 | JUnit, Mockito, MockMvc and integration tests | P1 onward | PRACTISED |
 | S-11 | Git branches, commits, PRs and Gitea Actions | P0/P2 | PRACTISED |
@@ -338,6 +338,32 @@ credential verification; bearer tokens; JWT only if selected; signing, validatio
 expiry, secret sources, stateless logout limitations and safe 401 responses.
 
 Readiness check: explain why passwords are never decrypted during login.
+
+### P5.1 study notes
+
+- **Hashing, not encryption:** password encoding is a one-way transformation.
+  Login later supplies a candidate plaintext password to `matches`; the stored
+  value is never decrypted.
+- **Salt:** bcrypt generates a random salt for each encoding and includes it in
+  the stored result. Therefore the same plaintext produces different valid
+  encodings, frustrating precomputed hash lookups.
+- **Adaptive work:** bcrypt is deliberately expensive and has a configurable work
+  factor so password guessing can be made more costly as hardware improves.
+- **Delegating format:** `PasswordEncoderFactories.createDelegatingPasswordEncoder()`
+  currently encodes with bcrypt and prefixes the stored result with `{bcrypt}`.
+  The identifier lets later authentication select the matching algorithm and
+  permits controlled format migration.
+- **Bean boundary:** `PasswordEncodingConfiguration` makes one `PasswordEncoder`
+  available for later services through constructor injection. Adding the small
+  crypto module does not create a security filter, login page or public endpoint.
+- **Evidence boundary:** `PasswordEncoderTests` proves the bean's format, salt
+  variation and matching behavior. P5.1 does not claim that stored application
+  users are safe because no registration persistence path exists yet.
+- **Official reference:** [Spring Security password storage](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html).
+- **Check answers:** login does not decrypt; random salt explains different
+  encodings; configuring an encoder does not authorize registration.
+- **Show me:** point from the `@Bean` method to the injected test dependency, then
+  trace `encode` and `matches` assertions without printing either credential form.
 
 ## S-09 — Authorization
 

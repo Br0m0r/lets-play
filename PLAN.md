@@ -22,8 +22,8 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 
 ## Current state
 
-- Active phase: **P4 — HTTP contracts, DTOs and errors**
-- Active increment: **P4 closeout — record CI evidence and approved deferrals**
+- Active phase: **P5 — Safe user creation**
+- Active increment: **P5.1 — Password-encoder foundation**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -178,14 +178,18 @@ completed; earlier phases may prepare supporting code.
   where user creation and duplicate detection are introduced.
 - Exit gate: malformed and invalid input has tested 4XX behavior; response models
   cannot serialize password fields.
-- Exit-gate status: satisfied on `feature/api-contracts`; P4 remains active until
-  the branch is reviewed, merged with approval and verified on `main`.
+- Exit-gate status: complete. PR #8 merged as `4333041`; merged-`main` Gitea run
+  2014 passed.
 
 ### P5 — Safe user creation
 
 - Suggested branch: `feature/secure-registration`.
 - Goal: normalize email, reject duplicates, prevent client-selected privileged
   roles and encode passwords with `PasswordEncoder` before persistence.
+- P5.1 adds only the encoder dependency, Spring bean and behavior test. It does
+  not add a registration service, database write or HTTP endpoint.
+- Before a registration endpoint is introduced, approve its exposure, initial
+  admin bootstrap, exact email normalization and duplicate-email response.
 - Do not create an endpoint that can store a plaintext password, even temporarily.
 - Exit gate: tests prove stored passwords are encoded and responses/logs never
   contain plaintext or encoded passwords.

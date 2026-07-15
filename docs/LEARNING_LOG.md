@@ -1082,3 +1082,72 @@ cannot publish a submitted password in CI output.
 - P4's feature-branch exit gate is satisfied. Review and merge the branch only
   after approval, then verify the pull-request and merged-`main` workflows before
   starting P5.
+
+## 2026-07-15 — P5.1 — Password-encoder foundation
+
+- Branch: `feature/secure-registration`
+- Proposed commit message: `feat(security): add password encoding foundation`
+- Requirement IDs: REQ-S01, REQ-S03, REQ-O02
+- Study modules: S-03, S-08, S-10, S-11
+- Audit items: AUD-09, AUD-10, AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and non-goals
+
+Add the smallest reusable password-encoding component and prove its one-way,
+salted matching behavior. Registration services, email normalization, duplicate
+handling, database writes, HTTP endpoints, roles, authentication and authorization
+remain outside P5.1.
+
+### Before implementation and approved design
+
+- P4 PR #8 merged as `4333041`; merged-`main` Gitea run 2014 passed before the
+  P5 branch was created.
+- The student correctly explained that login will not decrypt a stored password,
+  salt makes equal plaintext passwords produce different encodings and an encoder
+  bean does not expose a registration endpoint.
+- The approved design uses Spring Security's crypto module without the full
+  security starter. This supplies `PasswordEncoder` without prematurely adding a
+  web security policy or generated login behavior.
+- Spring's delegating encoder was selected because it currently writes bcrypt
+  with an algorithm identifier and supports future format migration.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `pom.xml` | Adds `spring-security-crypto` | Supply Spring's password-storage API without enabling servlet security |
+| `PasswordEncodingConfiguration.java` | Exposes the delegating `PasswordEncoder` as a Spring bean | Give later services one injectable encoding/matching component |
+| `PasswordEncoderTests.java` | Exercises the bean through the application context | Prove bcrypt format, salt variation and correct/incorrect matching |
+| Plan/study/log/audit documents | Records P5 scope, concepts and evidence boundaries | Keep phase and audit claims accurate |
+
+### Behavior and security boundary
+
+The bean delegates new encodings to bcrypt and stores the `{bcrypt}` identifier
+with the encoded value. Each `encode` call generates its own salt, so equality of
+encoded strings is not a valid password check; `matches` performs verification.
+The test never prints plaintext or encoded values. Its fixed plaintext is test
+data, not a credential. No application path accepts, saves or returns a password
+in this increment, so stored-password audit evidence remains partial.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| First focused invocation | Run the new test | Did not start Maven because the previously recorded wrapper-cache directory name was stale; no test result was claimed |
+| Corrected focused Maven test | Load the real bean and verify encoding behavior | Exit 0; `BUILD SUCCESS`; 1 test passed; Maven time 5.366 seconds |
+| Encoder assertions | Prove bcrypt ID, no plaintext equality/content, random salt and `matches` behavior | Passed for two encodings, correct plaintext and an incorrect password |
+| Complete Maven `clean verify` | Run all application, API, persistence and encoder tests | Exit 0; `BUILD SUCCESS`; 21 tests, 0 failures/errors/skips; Maven time 5.284 seconds |
+| Spring Security dependency tree | Confirm the narrow dependency boundary | Exit 0; only `spring-security-crypto:7.1.0` resolved; no servlet security module |
+| `docker compose down` | Remove the disposable MongoDB container and network | Exit 0; container and network removed |
+
+The existing non-failing Mockito dynamic-agent warning on host Java 26 remained
+unchanged. The project still targets Java 21, and CI will verify that target in
+its pinned container after an approved push.
+
+### Remaining work
+
+- P5.2 must decide exact email normalization, duplicate conflict behavior, fixed
+  public role and the safe service write flow before any write path exists.
+- Public registration exposure and initial-admin bootstrap must be approved before
+  a production registration endpoint is added.

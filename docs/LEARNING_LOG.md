@@ -832,7 +832,7 @@ state before Maven ran.
 - Requirement IDs: REQ-F01, REQ-F02, REQ-S04, REQ-O02
 - Study modules: S-05, S-10
 - Audit items: AUD-11, AUD-13, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and non-goals
 
@@ -902,7 +902,7 @@ introduced. Test values labelled encoded are placeholders, not proof of encoding
 | Unique index/duplicate test | Named index exists and second exact email fails | Passed with expected `DuplicateKeyException` |
 | Operator-like email test | `$ne`-looking text remains a literal unmatched value | Passed; repository count remained 1 |
 | `docker compose down` | Remove test records with the container/network | Exit 0; container and network removed |
-| P3.3 feature workflow | Repeat all 8 tests through the Gitea MongoDB service | Not run; requires approved commit and push |
+| P3.3 feature workflow run 2005 | Repeat all 8 tests through the Gitea MongoDB service | Passed on `lets-play-docker`; cache restored; all 8 tests passed; `BUILD SUCCESS`; Maven time 4.311 seconds |
 
 ### Problems and diagnosis
 
@@ -912,6 +912,6 @@ test's before/after cleanup completed against the disposable database.
 
 ### Remaining work
 
-- Review the complete diff and approve or revise the proposed commit.
-- Commit only after approval, push only after separate approval and inspect the
-  feature workflow before any pull request or P4 work.
+- Review, commit and push this remote-evidence update only after approval.
+- Open a pull request only after separate approval, then verify its workflow,
+  approved merge and resulting `main` workflow before closing P3 or starting P4.

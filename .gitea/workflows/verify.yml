@@ -7,10 +7,14 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-22.04
+    services:
+      mongodb:
+        image: mongo:8.0.26
     env:
       GIT_CONFIG_COUNT: "1"
       GIT_CONFIG_KEY_0: url.https://platform.zone01.gr/git/mfoteino/lets-play.insteadOf
       GIT_CONFIG_VALUE_0: https://platform.zone01.gr/mfoteino/lets-play
+      MONGODB_URI: mongodb://mongodb:27017/lets_play_test
     steps:
       - name: Check out repository
         uses: actions/checkout@v4

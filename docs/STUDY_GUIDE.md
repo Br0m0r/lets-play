@@ -22,12 +22,12 @@ large generic textbook unrelated to the repository.
 | S-02 | HTTP, JSON and REST semantics | P0/P4 | NOT STARTED |
 | S-03 | Spring Boot, beans and dependency injection | P0/P1 | INTRODUCED |
 | S-04 | Spring MVC controllers and serialization | P4 | NOT STARTED |
-| S-05 | MongoDB and Spring Data MongoDB | P3 | NOT STARTED |
+| S-05 | MongoDB and Spring Data MongoDB | P3 | INTRODUCED |
 | S-06 | DTOs, mapping and Bean Validation | P4 | NOT STARTED |
 | S-07 | Exceptions and global HTTP error handling | P4 | NOT STARTED |
 | S-08 | Passwords, authentication and tokens | P5/P6 | NOT STARTED |
 | S-09 | Roles, authorities and ownership authorization | P6/P7 | NOT STARTED |
-| S-10 | JUnit, Mockito, MockMvc and integration tests | P1 onward | INTRODUCED |
+| S-10 | JUnit, Mockito, MockMvc and integration tests | P1 onward | PRACTISED |
 | S-11 | Git branches, commits, PRs and Gitea Actions | P0/P2 | PRACTISED |
 | S-12 | HTTPS, TLS, certificates and secret handling | P10 | NOT STARTED |
 
@@ -146,6 +146,38 @@ reproducible persistence testing.
 
 Readiness check: explain how a repository interface gains CRUD behavior without a
 handwritten implementation.
+
+### P3.1 study notes
+
+- **Plain language:** MongoDB stores BSON documents in collections. Spring Data
+  MongoDB supplies a Java driver and higher-level tools such as `MongoTemplate`.
+  P3.1 establishes the connection only; domain documents and repositories come
+  in later P3 increments.
+- **Configuration:** `application.properties` reads `MONGODB_URI` and falls back
+  to a localhost development URI. The environment variable lets the same JAR use
+  `localhost` locally and the service hostname `mongodb` in CI without committing
+  machine-specific settings or credentials.
+- **Reproducibility:** local development and CI both use the pinned
+  `mongo:8.0.26` image. Compose binds the local port to loopback only and stores no
+  persistent volume. CI creates a runner-managed service container on the job's
+  internal network.
+- **Integration test:** `MongoConnectionIntegrationTests` receives a
+  `MongoTemplate` through constructor injection and sends `{ ping: 1 }`. An
+  `ok: 1.0` response proves Spring configuration, the driver and a real database
+  connection work together. It does not prove CRUD, indexes or safe query paths.
+- **`@Autowired`:** the annotation asks Spring's test support to supply the
+  constructor argument. The dependency is final and explicit; this is constructor
+  injection, not mutable field injection.
+- **Socket safety:** Docker's socket is an administration interface, not a normal
+  database connection. Mounting it would let workflow code ask the runner's Docker
+  engine to create powerful containers or mount host paths. A service container
+  gives the job only network access to MongoDB while the runner retains Docker
+  control.
+- **Check answers:** the MongoDB image is infrastructure and is not packaged in
+  the application JAR; ping proves a live connection but not CRUD; avoiding a
+  Docker-socket mount limits the job to the database network interface.
+- **Show me:** trace `MONGODB_URI` into `spring.mongodb.uri`, then trace the injected
+  `MongoTemplate` to the literal ping command and its assertion.
 
 ## S-06 — DTOs, mapping and validation
 

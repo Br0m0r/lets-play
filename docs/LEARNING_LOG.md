@@ -648,3 +648,96 @@ downloads the same Maven artifacts because its local repository starts empty.
 - Open a PR only after approval and inspect its run for a cache restore.
 - Merge only after approval, verify the resulting `main` run, then close P2 or
   correct any failure before proceeding.
+
+## 2026-07-15 — P3.1 — Environment-based MongoDB configuration
+
+- Branch: `feature/persistence-foundation`
+- Proposed commit message: `feat(persistence): add MongoDB connection foundation`
+- Requirement IDs: REQ-F01, REQ-F02, REQ-S04, REQ-O02
+- Study modules: S-05, S-10, S-11
+- Audit items: AUD-11, AUD-14, AUD-16
+- Status: CI VERIFIED
+
+### Goal and non-goals
+
+Make one pinned MongoDB version reproducible through Docker Compose locally and a
+runner-managed Gitea service container in CI. Configure Spring through an
+environment-based URI and prove a real connection with a literal ping command.
+User/Product documents, repositories, indexes, CRUD, controllers, credentials,
+persistent volumes, Testcontainers and Docker-socket access remain outside P3.1.
+
+### Before implementation and approved decision
+
+- `main` was clean at merge commit `75ed1f8`. P2.2 feature run 1983 saved a roughly
+  52 MB Maven dependency cache after a miss; PR run 1984 and merged-`main` run 1985
+  restored it and passed, with Maven taking about 3 seconds on the restore runs.
+- D-03 was approved as the same pinned `mongo:8.0.26` image under local Compose and
+  a runner-managed Gitea service container. `MONGODB_URI` supplies the environment
+  difference: `localhost` locally and `mongodb` on the CI job network.
+- A Testcontainers design was considered but not selected because the current
+  Docker job deliberately has no Docker socket. The service-container design lets
+  the job connect to MongoDB without granting workflow code control of the
+  runner's Docker engine.
+- Student understanding: correctly identified that the Mongo image is test/local
+  infrastructure rather than JAR content, and that ping proves a live connection
+  rather than CRUD. The Docker socket was clarified as an engine-administration
+  interface that can create privileged containers and mount host paths.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `pom.xml` | Adds Boot-managed Spring Data MongoDB starter | Supply MongoDB auto-configuration, driver and Spring Data API |
+| `src/main/resources/application.properties` | Reads `MONGODB_URI` with a localhost fallback | Keep one artifact configurable across local and CI environments |
+| `compose.yaml` | Defines pinned, loopback-only, disposable MongoDB with a health check | Make local setup repeatable without a manual database install |
+| `.gitea/workflows/verify.yml` | Defines the same Mongo image as a service and supplies its internal URI | Give CI a runner-managed real database without a Docker-socket mount |
+| `MongoConnectionIntegrationTests` | Constructor-injects `MongoTemplate` and asserts MongoDB ping returns `ok: 1.0` | Prove Spring, driver, configuration and real connectivity together |
+| `PLAN.md` | Activates P3.1 and records approved D-03 | Keep the current scope and decision visible |
+| `README.md` | Documents local Mongo start/test/stop and configuration | Make the verified setup reproducible by a student or auditor |
+| `docs/STUDY_GUIDE.md` | Adds P3.1 MongoDB, integration-test and socket-safety notes | Connect concepts to the repository's actual implementation |
+| `docs/LEARNING_LOG.md` | Records approved scope, reasoning and observed checks | Preserve the chronological learning trail |
+| `docs/AUDIT_PREP.md` | Records partial Mongo safety and local/CI injection evidence | Separate proven connectivity from still-pending CRUD/query safety |
+
+### Implementation and execution flow
+
+Spring Boot reads `spring.mongodb.uri`. The property delegates to `MONGODB_URI`
+when present and otherwise uses the local development database. Compose publishes
+MongoDB only on `127.0.0.1:27017`; CI instead resolves the service key `mongodb`
+inside the job network. `MongoConnectionIntegrationTests` loads the Spring context,
+receives its final `MongoTemplate` dependency through an `@Autowired` constructor,
+sends `{ ping: 1 }` and asserts the returned `ok` value.
+
+### Security and evidence boundary
+
+No credential, secret, production URI, persistent data volume or Docker socket was
+added. The unauthenticated local service is bound to loopback and the CI service is
+internal to the job network; neither configuration is a production design. The
+test uses a fixed command and accepts no client input. This proves connectivity
+only: repository-derived queries, indexes, CRUD and injection resistance remain
+for later P3 increments.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `docker compose config` | Validate Compose and loopback port mapping | Exit 0; resolved `127.0.0.1:27017`, pinned image and health check |
+| `docker compose up --detach --wait` | Start MongoDB and wait for readiness | Exit 0; `lets-play-mongodb-1` reported `Healthy` |
+| `MONGODB_URI=... .\mvnw.cmd clean verify` | Build and run context plus real connection tests | Exit 0; `BUILD SUCCESS`; 2 tests, 0 failures, 0 errors, 0 skipped; Maven time 11.036 seconds |
+| `MongoConnectionIntegrationTests` | Receive MongoDB ping success through injected `MongoTemplate` | Passed; returned numeric `ok` equal to `1.0` |
+| `docker compose down` | Remove temporary container and network | Exit 0; container and `lets-play_default` network removed |
+| P3.1 feature workflow run 1997 | Prove service support, hostname resolution and ping in Gitea | Passed on runner `lets-play-docker`; created `mongo:8.0.26` on the job network; 2 tests passed; `BUILD SUCCESS`; Maven time 1:50 |
+| P3.1 Maven dependency cache | Handle the expected new key after `pom.xml` changed | Cache miss; successful run saved a new roughly 58 MB cache |
+
+### Problems and diagnosis
+
+The first combined Compose start exceeded its two-minute command limit while the
+Mongo image was still downloading. Inspection showed that no container or complete
+image existed. A separate `docker compose pull mongodb` completed in 73.8 seconds;
+the following start reached healthy state immediately. This was initial image
+download time, not a Maven or integration-test failure.
+
+### Remaining work
+
+- Review, commit and push this remote-evidence update only after approval.
+- Open a pull request only after separate approval, verify its workflow, merge
+  only after approval and verify the resulting `main` workflow before P3.2.

@@ -25,12 +25,12 @@ features are verified; do not mark planned behavior as complete.
 | AUD-08 | Submit invalid/malformed input and receive suitable 4XX | REQ-S02/E01 | P4 onward | NOT IMPLEMENTED | — | — |
 | AUD-09 | Confirm stored passwords are encoded | REQ-S01 | P5 | NOT IMPLEMENTED | — | — |
 | AUD-10 | Confirm password/hash is absent from responses/logs | REQ-S03 | P4/P5 | NOT IMPLEMENTED | — | — |
-| AUD-11 | Review MongoDB query/input safety | REQ-S04 | P3/P10 | PARTIAL | `pom.xml`; `application.properties`; `MongoConnectionIntegrationTests` | Environment-based connection and literal ping passed locally and in Gitea run 1997; no client input or application query path exists yet, so CRUD/query-safety evidence remains pending |
+| AUD-11 | Review MongoDB query/input safety | REQ-S04 | P3/P10 | PARTIAL | MongoDB configuration; `UserDocument`; `ProductDocument`; connection/mapping tests | Environment-based connection passed locally/CI and fixed document mapping passed locally; no client input or application query path exists yet, so repository/query-safety evidence remains pending |
 | AUD-12 | Run and call the application over HTTPS | REQ-S05 | P10 | NOT IMPLEMENTED | — | — |
-| AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | NOT IMPLEMENTED | — | — |
+| AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | PARTIAL | `UserDocument`; `ProductDocument` | Local `MongoDocumentMappingTests` verifies data collection, `_id` and renamed-field behavior; controller and validation annotations remain unimplemented |
 | AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | CI VERIFIED | Constructor in `MongoConnectionIntegrationTests` | Local verification and Gitea run 1997 constructed the test with an injected final `MongoTemplate` and passed its real ping; production injection evidence can be added when an application service exists |
 | AUD-15 | Verify security annotations and their behavior | REQ-Q03 | P7 | NOT IMPLEMENTED | — | — |
-| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P2.2 run 1983 saved a roughly 52 MB Maven cache after a miss; runs 1984/1985 restored it and passed; P3.1 feature run 1997 created `mongo:8.0.26`, passed 2 tests and saved a new roughly 58 MB Maven cache after the expected `pom.xml` key change |
+| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P3.1 feature/PR/main runs 1997–2000 passed with the MongoDB service; P3.2 locally passes 4 tests but still requires its own pushed CI run |
 
 ## Authorization matrix
 
@@ -59,9 +59,9 @@ source of truth.
 
 | Annotation | Intended meaningful use | Source file | Verification | Status |
 |---|---|---|---|---|
-| `@Document` | MongoDB persistence document | TBD | Repository test/review | NOT IMPLEMENTED |
-| `@Id` | MongoDB identity | TBD | Repository test/review | NOT IMPLEMENTED |
-| `@Field` | Explicit field mapping where justified | TBD | Repository test/review | NOT IMPLEMENTED |
+| `@Document` | Explicit `users` and `products` collection mapping | `UserDocument`; `ProductDocument` | Mapping test resolves both collection names | LOCALLY VERIFIED |
+| `@Id` | Map Java IDs to MongoDB `_id` | `UserDocument.id`; `ProductDocument.id` | Mapping test asserts both `_id` keys | LOCALLY VERIFIED |
+| `@Field` | Preserve required storage keys where clearer Java names differ | `UserDocument.passwordHash`; `ProductDocument.ownerId` | Mapping test asserts `password`/`userId` and rejects Java-only key names | LOCALLY VERIFIED |
 | `@RestController` | REST controller | TBD | HTTP test | NOT IMPLEMENTED |
 | `@RequestMapping` | Resource base path | TBD | HTTP test | NOT IMPLEMENTED |
 | `@GetMapping` | Read operation | TBD | HTTP test | NOT IMPLEMENTED |

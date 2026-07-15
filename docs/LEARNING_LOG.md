@@ -741,3 +741,86 @@ download time, not a Maven or integration-test failure.
 - Review, commit and push this remote-evidence update only after approval.
 - Open a pull request only after separate approval, verify its workflow, merge
   only after approval and verify the resulting `main` workflow before P3.2.
+
+## 2026-07-15 — P3.2 — User and Product MongoDB documents
+
+- Branch: `feature/persistence-foundation`
+- Proposed commit message: `feat(persistence): add MongoDB domain documents`
+- Requirement IDs: REQ-F01, REQ-F02, REQ-Q01, REQ-O02
+- Study modules: S-05, S-10
+- Audit items: AUD-11, AUD-13, AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and non-goals
+
+Define the exercise's User and Product persistence shapes with meaningful Spring
+Data MongoDB annotations and verify the resolved BSON mapping. Repositories,
+database CRUD, indexes, uniqueness, DTOs, controllers, validation, password
+encoding, role authorization and ownership enforcement remain outside P3.2.
+
+### Before implementation and approved design
+
+- P3.1 PR #5 passed pull-request run 1999 and merged as `387be06`; merged-`main`
+  run 2000 restored the Maven cache, passed 2 tests and reported `BUILD SUCCESS`.
+- The existing `feature/persistence-foundation` branch was preserved, then
+  fast-forwarded to verified `main` for the next coherent P3 increment.
+- The approved design uses `UserDocument` and `ProductDocument` as explicit
+  persistence types, keeps the exercise's `String` role and `Double` price types,
+  and adds no Lombok or other dependency.
+- `@Field` is used only where Java names clarify intent while stored keys retain
+  the exercise contract: `passwordHash` maps to `password`, and `ownerId` maps to
+  `userId`.
+- During review, the student correctly explained that `@Document` does not insert
+  data and that naming a field `passwordHash` does not encode it. Clarification
+  was needed that `@Document` supplies class/collection mapping metadata and that
+  `@Field("password")` stores Java's `passwordHash` under the MongoDB key
+  `password`.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `UserDocument.java` | Defines User fields and `users`/`_id`/`password` mappings | Establish the User persistence shape without exposing it through HTTP |
+| `ProductDocument.java` | Defines Product fields and `products`/`_id`/`userId` mappings | Establish the Product persistence shape and explicit ownership field |
+| `MongoDocumentMappingTests.java` | Converts both types to BSON and checks collection/field names | Verify annotation behavior without advancing into repository CRUD |
+| `PLAN.md` | Sets P3.2 as the active increment | Keep approved current scope visible |
+| `docs/STUDY_GUIDE.md` | Adds document and mapping concepts | Connect annotations to concrete repository evidence |
+| `docs/LEARNING_LOG.md` | Records scope, design and observed checks | Preserve the chronological learning trail |
+| `docs/AUDIT_PREP.md` | Adds partial REQ-Q01 annotation evidence | Separate locally proven data mapping from later controller/validation evidence |
+
+### Implementation and evidence boundary
+
+`@Document` selects the `users` and `products` collections. `@Id` maps each Java
+ID to `_id`. `@Field` maps the clearer Java names `passwordHash` and `ownerId` to
+the required stored keys `password` and `userId`. The mapping test calls the real
+Spring Data converter and inspects the resulting BSON `Document`; it does not
+save, query or delete database records. The existing integration test still sends
+a real MongoDB ping during the same build.
+
+Naming a property `passwordHash` does not encode it. No application path can save
+these documents yet, and P5 remains responsible for enforcing password encoding.
+The persistence documents must never be returned directly from future controllers;
+P4 will introduce separate response DTOs that cannot serialize password data.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `docker compose up --detach --wait` | Start the pinned MongoDB service | Exit 0; container reported `Healthy` |
+| `MONGODB_URI=... .\mvnw.cmd clean verify` | Compile documents and run all existing/new tests | Exit 0; `BUILD SUCCESS`; 4 tests, 0 failures, 0 errors, 0 skipped; Maven time 3.953 seconds |
+| User mapping test | Resolve `users`, `_id`, `password`, and exclude `passwordHash` | Passed |
+| Product mapping test | Resolve `products`, `_id`, `userId`, and exclude `ownerId` | Passed |
+| `docker compose down` | Remove temporary container and network | Exit 0; container and network removed |
+| P3.2 feature workflow | Verify mapping plus real MongoDB connection in Gitea | Not run; requires approved commit and push |
+
+### Problems and diagnosis
+
+No implementation, Compose, compilation or test failure occurred. The Docker
+command reported a pull check, then reused the pinned image and reached healthy
+state before Maven ran.
+
+### Remaining work
+
+- Review the diff and answer the three study questions.
+- Commit only after approval, then push only after separate approval and inspect
+  the feature workflow before any pull request or P3.3 work.

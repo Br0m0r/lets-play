@@ -22,7 +22,7 @@ large generic textbook unrelated to the repository.
 | S-02 | HTTP, JSON and REST semantics | P0/P4 | NOT STARTED |
 | S-03 | Spring Boot, beans and dependency injection | P0/P1 | INTRODUCED |
 | S-04 | Spring MVC controllers and serialization | P4 | NOT STARTED |
-| S-05 | MongoDB and Spring Data MongoDB | P3 | INTRODUCED |
+| S-05 | MongoDB and Spring Data MongoDB | P3 | PRACTISED |
 | S-06 | DTOs, mapping and Bean Validation | P4 | NOT STARTED |
 | S-07 | Exceptions and global HTTP error handling | P4 | NOT STARTED |
 | S-08 | Passwords, authentication and tokens | P5/P6 | NOT STARTED |
@@ -178,6 +178,33 @@ handwritten implementation.
   Docker-socket mount limits the job to the database network interface.
 - **Show me:** trace `MONGODB_URI` into `spring.mongodb.uri`, then trace the injected
   `MongoTemplate` to the literal ping command and its assertion.
+
+### P3.2 study notes
+
+- **Persistence documents:** `UserDocument` and `ProductDocument` describe the
+  BSON shape Spring Data uses for MongoDB. They are not HTTP request/response DTOs,
+  services or repositories, and declaring them does not insert any data.
+- **`@Document`:** fixes the collection names as `users` and `products` instead of
+  relying on a name derived from the Java class. The mapping test asks
+  `MongoTemplate` for each resolved collection name.
+- **`@Id`:** maps the Java `id` property to MongoDB's `_id` key. The annotation
+  identifies the field; it does not by itself validate an ID or save a document.
+- **Meaningful `@Field`:** Java uses `passwordHash` to communicate that persistence
+  must receive encoded data while MongoDB retains the exercise key `password`.
+  Product uses `ownerId` to express ownership while MongoDB retains `userId`.
+  Fields whose Java and MongoDB names already match are not decorated needlessly.
+- **Evidence boundary:** `MongoDocumentMappingTests` uses Spring Data's real mapping
+  converter to inspect BSON keys without saving records. The existing ping test
+  separately proves real connectivity. Repository saves, reads, indexes and
+  uniqueness behavior remain P3.3.
+- **Security boundary:** a Java name such as `passwordHash` communicates intent but
+  does not encode a supplied value. P5 must encode before persistence, and later
+  response DTOs must structurally exclude both plaintext and encoded passwords.
+- **Check questions:** Does `@Document` insert anything? Which MongoDB key receives
+  `passwordHash`? Does that Java field name guarantee the value is encoded?
+- **Show me:** point from each class annotation to its asserted collection name,
+  then point from `@Id`/`@Field` to the corresponding `_id`, `password` and
+  `userId` mapping assertions.
 
 ## S-06 — DTOs, mapping and validation
 

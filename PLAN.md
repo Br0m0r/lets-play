@@ -22,8 +22,8 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 
 ## Current state
 
-- Active phase: **P3 — MongoDB persistence foundation**
-- Active increment: **P3.3 — Repositories, uniqueness and persistence tests**
+- Active phase: **P4 — HTTP contracts, DTOs and errors**
+- Active increment: **P4 closeout — record CI evidence and approved deferrals**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -44,7 +44,7 @@ These decisions affect later phases and must not be invented silently.
 | D-01 | Java version, Spring Boot version and Maven/Gradle based on repository constraints | P1 | APPROVED — Java 21 target, Spring Boot 4.1.0, Maven Wrapper |
 | D-02 | Package name, artifact name and local run environment | P1 | APPROVED — `com.mfoteino.letsplay`, `lets-play`, Windows/PowerShell with `mvnw.cmd` |
 | D-03 | Reproducible MongoDB testing strategy supported locally and in Gitea CI | P3 | APPROVED — runner-managed `mongo:8.0.26` service in CI and Docker Compose locally; environment-based URI; no Docker socket mounted into jobs |
-| D-04 | Endpoint contract, PUT/PATCH policy and response shapes | P4 | OPEN |
+| D-04 | Endpoint contract, PUT/PATCH policy and response shapes | P4 | APPROVED — `/users`, `/products` and `/auth/login`; PUT fully replaces client-writable fields and PATCH is omitted; POST returns 201, GET/PUT 200 and DELETE 204; list responses are arrays; errors use RFC 9457 Problem Details; request DTOs exclude role/ownership and responses exclude password data |
 | D-05 | Authorization and ownership matrix | P6 | OPEN |
 | D-06 | Token format, signing strategy, expiry and secret source | P6 | OPEN |
 | D-07 | Local HTTPS profile and certificate-generation procedure | P10 | OPEN |
@@ -171,8 +171,15 @@ completed; earlier phases may prepare supporting code.
 - Goal: define request/response DTOs, validation, mapping and a consistent error
   response before public CRUD controllers grow.
 - Decide endpoint paths, update semantics and status codes through D-04.
+- P4.1 commit `650e6b3` passed feature-branch Gitea run 2009; P4.2 commit
+  `825ac2b` passed feature-branch Gitea run 2011 with all 20 tests.
+- Not-found behavior is deferred to the P8/P9 CRUD slices, where real resource
+  lookups exist. Duplicate-registration conflict behavior is deferred to P5,
+  where user creation and duplicate detection are introduced.
 - Exit gate: malformed and invalid input has tested 4XX behavior; response models
   cannot serialize password fields.
+- Exit-gate status: satisfied on `feature/api-contracts`; P4 remains active until
+  the branch is reviewed, merged with approval and verified on `main`.
 
 ### P5 — Safe user creation
 

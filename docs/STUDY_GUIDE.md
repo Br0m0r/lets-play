@@ -19,12 +19,12 @@ large generic textbook unrelated to the repository.
 | ID | Module | First needed | Status |
 |---|---|---|---|
 | S-01 | Java project essentials and Maven | P0/P1 | INTRODUCED |
-| S-02 | HTTP, JSON and REST semantics | P0/P4 | NOT STARTED |
+| S-02 | HTTP, JSON and REST semantics | P0/P4 | INTRODUCED |
 | S-03 | Spring Boot, beans and dependency injection | P0/P1 | INTRODUCED |
-| S-04 | Spring MVC controllers and serialization | P4 | NOT STARTED |
+| S-04 | Spring MVC controllers and serialization | P4 | PRACTISED |
 | S-05 | MongoDB and Spring Data MongoDB | P3 | PRACTISED |
-| S-06 | DTOs, mapping and Bean Validation | P4 | NOT STARTED |
-| S-07 | Exceptions and global HTTP error handling | P4 | NOT STARTED |
+| S-06 | DTOs, mapping and Bean Validation | P4 | PRACTISED |
+| S-07 | Exceptions and global HTTP error handling | P4 | PRACTISED |
 | S-08 | Passwords, authentication and tokens | P5/P6 | NOT STARTED |
 | S-09 | Roles, authorities and ownership authorization | P6/P7 | NOT STARTED |
 | S-10 | JUnit, Mockito, MockMvc and integration tests | P1 onward | PRACTISED |
@@ -247,6 +247,80 @@ responses; `@NotBlank`, `@NotNull`, `@Size`, `@Email`, `@Positive`, `@Valid`;
 normalization; why role and `userId` cannot be trusted from a public body.
 
 Readiness check: show structurally why a response DTO cannot leak a password hash.
+
+### P4.1 study notes
+
+- **DTO boundary:** a data transfer object defines data accepted from or returned
+  through HTTP. It is separate from a MongoDB document so persistence changes do
+  not silently become public API changes. `UserResponse` has no password field,
+  so its JSON serializer has no password value available to expose.
+- **Java records:** the request and response DTOs are records: concise immutable
+  data carriers whose declared components become constructor parameters and
+  accessors. They fit fixed API messages and avoid mutable DTO boilerplate.
+- **Trust boundary:** `UserCreateRequest` omits `role`; Product write requests omit
+  `userId`/`ownerId`. Those values represent authority and must later come from
+  application policy or the authenticated identity, not untrusted JSON.
+- **Bean Validation:** `@NotBlank` rejects null, empty and whitespace-only text;
+  `@Size` sets length bounds; `@Email` checks email shape; `@NotNull` requires a
+  value; and `@Positive` rejects zero and negative prices. Validation describes
+  acceptable input but does not normalize email or encode passwords.
+- **PUT semantics:** the approved API uses PUT as full replacement of the fields a
+  client is allowed to edit. Therefore all writable fields remain required on an
+  update DTO; omitting one is invalid instead of silently retaining its old value.
+- **Response serialization:** the Jackson test serializes real response records.
+  It proves the User response JSON lacks password data and Product exposes the
+  public `userId` name rather than the persistence-only Java name `ownerId`.
+- **Security boundary:** no controller, mapper or persistence write was added.
+  P5 must normalize email and encode the registration password before constructing
+  a `UserDocument`.
+- **Official references:** [Spring MVC validation](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-validation.html),
+  [Jakarta Validation constraints](https://jakarta.ee/specifications/bean-validation/),
+  [Java records](https://docs.oracle.com/en/java/javase/21/language/records.html).
+- **Check answers:** returning `UserDocument` risks serializing `passwordHash`;
+  public clients cannot choose roles or ownership; a PUT missing email is a 400
+  validation failure once the controller is introduced.
+- **Show me:** compare `UserDocument` with `UserResponse`, then point to the
+  serialization assertion and to the request records where role and ownership are
+  structurally absent.
+
+### P4.2 study notes
+
+- **Explicit response mapping:** `UserResponseMapper` and
+  `ProductResponseMapper` are pure document-to-response functions. Every copied
+  field is visible in one place. User password data has no destination, while
+  Product's internal `ownerId` deliberately becomes public `userId`.
+- **Why static mappers:** these functions have no dependencies or state, so making
+  them Spring beans would add container wiring without useful behavior. They are
+  final utility classes and reject a null document as a programming error.
+- **One-way security boundary:** P4.2 does not map `UserCreateRequest` into
+  `UserDocument`. P5 must introduce that direction only together with email
+  normalization and password encoding.
+- **Problem Details:** `ApiExceptionHandler` is a global
+  `@RestControllerAdvice` based on Spring's `ResponseEntityExceptionHandler`.
+  Invalid fields and malformed JSON both produce RFC 9457
+  `application/problem+json` responses with status, title, safe detail and path.
+  Validation responses additionally contain a deterministic field-error map.
+- **Expected versus unexpected errors:** the handler customizes known client
+  failures. It does not catch every `Exception`, because hiding a programming bug
+  behind a client 4XX would make diagnosis and status semantics incorrect.
+- **MockMvc:** the test sends JSON through Spring's dispatcher, Jackson converter,
+  Bean Validation and production advice without opening a network port. Its
+  nested controller exists only in test output and is absent from the packaged
+  application.
+- **Logging discovery:** the first successful DEBUG run revealed that Spring's
+  resolved validation exception included the rejected password and the record's
+  generated `toString()` included every component. The request record now renders
+  only a redacted marker, the verbose resolver log is fixed at INFO, and an output
+  capture test proves a password sentinel is absent even with MVC DEBUG enabled.
+- **Official references:** [Spring MVC Problem Details](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html),
+  [controller advice](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-advice.html),
+  [MockMvc](https://docs.spring.io/spring-framework/reference/testing/mockmvc/overview.html).
+- **Check answers:** request-to-document mapping waits for the encoder; raw parser
+  messages can expose internals or submitted data; a test-only controller proves
+  MVC behavior but does not create a packaged endpoint.
+- **Show me:** trace `UserDocument` through its mapper to `UserResponse`, then trace
+  invalid test JSON through `@Valid` to the Problem Details assertions and the
+  captured-log password assertion.
 
 ## S-07 — Exceptions and HTTP errors
 

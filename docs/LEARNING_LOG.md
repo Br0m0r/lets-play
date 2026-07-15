@@ -915,3 +915,170 @@ test's before/after cleanup completed against the disposable database.
 - Review, commit and push this remote-evidence update only after approval.
 - Open a pull request only after separate approval, then verify its workflow,
   approved merge and resulting `main` workflow before closing P3 or starting P4.
+
+## 2026-07-15 — P4.1 — API DTO and validation contracts
+
+- Branch: `feature/api-contracts`
+- Proposed commit message: `feat(api): add validated request and response DTOs`
+- Requirement IDs: REQ-F03, REQ-S02, REQ-S03, REQ-Q04
+- Study modules: S-02, S-04, S-06
+- Audit items: AUD-08, AUD-10, AUD-13
+- Status: CI VERIFIED
+
+### Goal and non-goals
+
+Approve D-04 and create immutable request/response DTOs for User and Product with
+Bean Validation and JSON safety tests. Controllers, HTTP error handling, mapping,
+normalization, password encoding, persistence writes, authentication and
+authorization remain outside P4.1.
+
+### Before implementation and approved design
+
+- P3.3 was manually merged as `6924a1c`; merged-main Gitea run 2008 passed all 8
+  persistence tests, so the P3 exit gate was satisfied before P4 began.
+- The approved resources are `/users`, `/products` and later `/auth/login`.
+  POST uses 201, GET/PUT 200 and DELETE 204. PUT fully replaces client-writable
+  fields, PATCH is omitted, lists are arrays and errors will use RFC 9457 Problem
+  Details.
+- User responses structurally exclude password data. Public User creation excludes
+  role, and Product write requests exclude ownership because clients cannot grant
+  themselves authority.
+- The student approved the recommendation after the DTO, trust-boundary and PUT
+  behavior were explained. D-05 still owns access and ownership policy.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `pom.xml` | Adds the validation starter | Supply Jakarta Validation and its implementation |
+| `user/api/*Request.java` | Adds validated create/update records | Define writable User input without role selection |
+| `UserResponse.java` | Adds the public User response record | Make password/hash serialization structurally impossible |
+| `product/api/*Request.java` | Adds validated create/update records | Define Product input without client ownership |
+| `ProductResponse.java` | Adds the public Product response record | Expose the exercise field name `userId` |
+| `ApiDtoValidationTests.java` | Exercises valid and invalid request records | Verify the annotations with the real validation provider |
+| `ApiResponseSerializationTests.java` | Serializes both response records | Prove response field names and password absence |
+| Plan/study/log/audit documents | Records D-04, concepts and local evidence | Keep requirements, learning and audit traceability synchronized |
+
+### Implementation and security boundary
+
+Java records keep the DTOs immutable and limited to declared components. Bean
+Validation rejects blank names/descriptions, malformed or oversized email, short
+passwords and missing/non-positive prices. It does not sanitize or transform
+values. No code maps the incoming plaintext password to `UserDocument`, so P5
+remains the first phase allowed to introduce that path together with encoding.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused Maven test | Compile DTOs and run validation/serialization tests | Exit 0; `BUILD SUCCESS`; 8 tests, 0 failures/errors/skips; Maven time 4.397 seconds |
+| `docker compose up --detach --wait` | Start the pinned MongoDB service for the complete suite | Exit 0; container reported `Healthy` |
+| Complete Maven `clean verify` | Run new DTO checks and all existing application/persistence checks | Exit 0; `BUILD SUCCESS`; 16 tests, 0 failures/errors/skips; Maven time 4.557 seconds |
+| User validation tests | Accept valid create/update and reject invalid/incomplete values | Passed |
+| Product validation tests | Accept valid create/update and reject blank/missing/non-positive values | Passed |
+| User serialization test | Serialize only id, name, email and role | Passed; JSON contained no case-insensitive `password` text |
+| Product serialization test | Use public `userId`, not persistence name `ownerId` | Passed |
+| `docker compose down` | Remove temporary container and network | Exit 0; container and network removed |
+| P4.1 feature workflow run 2009 | Repeat the complete suite on the pushed commit | Passed for `650e6b3`; all 16 tests passed |
+
+The generated `mvnw.cmd` stopped before Maven because its PowerShell symlink check
+indexed a null `Target` value. The focused tests therefore invoked the already
+cached Maven 3.9.16 distribution selected by the wrapper. The wrapper file was not
+changed because that unrelated repair was not part of the approved increment.
+
+### Remaining work
+
+- P4.2 adds response mapping and the approved Problem Details error behavior.
+- No production registration endpoint may persist a password before P5 encoding.
+
+## 2026-07-15 — P4.2 — Response mapping and safe Problem Details
+
+- Branch: `feature/api-contracts`
+- Proposed commit message: `feat(api): map responses and handle invalid requests`
+- Commit: `825ac2b`
+- Requirement IDs: REQ-F03, REQ-E01, REQ-S02, REQ-S03
+- Study modules: S-04, S-06, S-07, S-10
+- Audit items: AUD-08, AUD-10, AUD-16
+- Status: CI VERIFIED
+
+### Goal and non-goals
+
+Add explicit document-to-response mapping and a global RFC 9457 response for
+invalid fields and malformed JSON. No production CRUD controller,
+request-to-document mapping, password persistence, authentication, authorization,
+not-found behavior or duplicate-email behavior is introduced.
+
+### Before implementation and approved design
+
+- P4.1 commit `650e6b3` passed Gitea feature run 2009 with all 16 tests.
+- Stateless mappers were selected instead of Spring beans because they have no
+  collaborators or mutable state.
+- User mapping is response-only so `passwordHash` has no destination. Product
+  mapping explicitly translates persistence `ownerId` to API `userId`.
+- `ApiExceptionHandler` extends Spring's MVC exception base class and customizes
+  expected invalid/unreadable-body failures without adding a catch-all handler.
+- A nested test-only controller was approved to exercise the real MVC boundary and
+  production advice without exposing an unsafe application endpoint before P5.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `UserResponseMapper.java` | Maps safe User fields to `UserResponse` | Make password-hash exclusion explicit in the application flow |
+| `ProductResponseMapper.java` | Maps Product fields and owner ID | Translate the internal ownership name to the approved API name |
+| `ApiExceptionHandler.java` | Handles validation and malformed-body MVC exceptions | Return consistent safe RFC 9457 responses |
+| `UserCreateRequest.java` | Replaces record-generated text with a redacted marker | Prevent framework DEBUG logs from rendering the plaintext password |
+| `application.properties` | Keeps resolved-exception logging at INFO | Prevent rejected password values in verbose validation exception output |
+| `ApiResponseMapperTests.java` | Tests both mapping paths with a hash sentinel | Prove copied fields, renaming and sensitive-field exclusion |
+| `ApiErrorHandlingTests.java` | Sends invalid/malformed JSON through full-context MockMvc | Prove 400 response shape, content type, field errors and log redaction |
+| Plan/study/log/audit documents | Records scope, concepts and evidence | Keep execution and audit claims accurate |
+
+### Implementation and execution flow
+
+The mapper receives a persistence document and constructs the corresponding
+immutable response record from approved fields. `ApiExceptionHandler` is found by
+component scanning. When Jackson cannot read JSON or `@Valid` rejects a request,
+Spring routes the exception to the handler, which returns a fixed safe Problem
+Detail. Invalid fields add a sorted `errors` map; malformed JSON does not echo the
+parser exception.
+
+### Security review and diagnosis
+
+The first focused run passed but DEBUG output showed two possible password leaks:
+the generated request-record `toString()` and the resolved validation exception's
+rejected value. The DTO now renders only `UserCreateRequest[redacted]`, and the
+resolver logger is held at INFO. The revised test deliberately enables MVC DEBUG,
+sends a password sentinel and asserts the captured output does not contain it.
+No password value is copied into a document or response.
+
+After the complete suite passed, a stricter assertion required an explicit
+`type: about:blank`. That focused run failed because Spring's semantic default was
+omitted from the JSON. The failure diagnostics then printed the mock request body,
+including its test password sentinel. The handler now sets the type explicitly,
+and MockMvc request/response printing is disabled so a future assertion failure
+cannot publish a submitted password in CI output.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Revised focused Maven test | Run mapper and MVC error tests with log capture | Exit 0; `BUILD SUCCESS`; 4 tests passed; Maven time 3.890 seconds |
+| Invalid-body MockMvc test | 400 Problem Details with deterministic field errors | Passed; `application/problem+json`, safe detail and request instance |
+| Malformed-JSON MockMvc test | 400 Problem Details without parser text | Passed; fixed safe detail and no field-error map |
+| Password log-capture assertion | Password sentinel absent under MVC DEBUG | Passed; request rendered as `UserCreateRequest[redacted]` |
+| Response mapper tests | Map safe fields and owner ID without password hash | Passed |
+| Strict Problem Detail type check | Require explicit `type: about:blank` | Failed as intended diagnostic evidence: 2 assertions found the type omitted; handler corrected |
+| Final focused MVC test | Verify explicit type, safe body/log output and disabled failure printing | Exit 0; `BUILD SUCCESS`; 2 tests passed; Maven time 4.081 seconds |
+| Final complete Maven `clean verify` | Run every application, DTO, MVC and MongoDB test | Exit 0; `BUILD SUCCESS`; 20 tests, 0 failures/errors/skips; Maven time 5.198 seconds |
+| `docker compose down` | Remove temporary MongoDB container and network | Exit 0; container and network removed |
+| P4.2 feature workflow run 2011 | Repeat the complete suite on the pushed commit | Passed for exact commit `825ac2b`; all 20 tests passed; Maven time 4.986 seconds |
+
+### Remaining work
+
+- The approved closeout decision defers missing-resource 404 behavior to P8/P9,
+  because those CRUD slices introduce real lookups. Duplicate-registration 409
+  behavior is deferred to P5, which introduces user creation and duplicate
+  detection.
+- P4's feature-branch exit gate is satisfied. Review and merge the branch only
+  after approval, then verify the pull-request and merged-`main` workflows before
+  starting P5.

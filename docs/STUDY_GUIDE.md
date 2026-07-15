@@ -397,6 +397,43 @@ Readiness check: explain why passwords are never decrypted during login.
   document and the saved document into `UserResponse`; point to both duplicate
   paths and their shared safe exception.
 
+### P5.3 study notes
+
+- **Request path:** `POST /users` enters `UserController`, where Jackson creates a
+  `UserCreateRequest` from JSON and `@Valid` triggers its constraints. The
+  controller delegates to `UserRegistrationService`; the service normalizes,
+  checks, encodes and saves; the controller returns the safe `UserResponse`.
+- **Controller annotations:** `@RestController` makes return values response
+  bodies, `@RequestMapping("/users")` supplies the resource base path and
+  `@PostMapping` selects POST. The service is supplied through an `@Autowired`
+  constructor, so the dependency is explicit and the final field cannot be
+  replaced after construction.
+- **201 and `Location`:** creation returns 201 rather than a generic 200. The
+  `Location: /users/{id}` header identifies the URI of the newly created resource;
+  the body contains only `id`, `name`, normalized `email` and fixed role `user`.
+- **400 versus 409:** invalid fields or malformed JSON mean the request itself is
+  unusable and return 400. A valid request whose normalized email already exists
+  conflicts with current state and returns a fixed RFC 9457 409 without echoing
+  the email or database details.
+- **Public does not mean privileged:** public registration is intentionally
+  reachable without a token, but its DTO has no role field and the service always
+  creates `user`. Initial admin creation is a separate later bootstrap, disabled
+  by default and configured outside committed source. When Spring Security is
+  introduced, an explicit anonymous-access rule and test must preserve this
+  approved behavior.
+- **MockMvc versus a listening port:** MockMvc proves the production MVC mapping,
+  JSON conversion, validation, advice and real MongoDB write without opening a
+  socket. The separate packaged-JAR check proved Tomcat actually listened on
+  port 8080 and a real HTTP client received the expected 201 contract. Both are
+  useful because neither one alone proves every layer.
+- **Check answers:** a bean is an object created and managed by Spring; `@Valid`
+  activates DTO validation at this boundary; a ping proves database connectivity
+  but not this HTTP-to-persistence flow; a client-supplied `admin` property cannot
+  change the fixed service role.
+- **Show me:** trace one valid request from `UserController` to the unique index,
+  then trace an invalid and a duplicate request through `ApiExceptionHandler`;
+  point to the response DTO and captured-log assertions that exclude credentials.
+
 ## S-09 — Authorization
 
 Study: authentication versus authorization; roles and authorities; request-level

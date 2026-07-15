@@ -1090,7 +1090,7 @@ cannot publish a submitted password in CI output.
 - Requirement IDs: REQ-S01, REQ-S03, REQ-O02
 - Study modules: S-03, S-08, S-10, S-11
 - Audit items: AUD-09, AUD-10, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and non-goals
 
@@ -1159,7 +1159,7 @@ its pinned container after an approved push.
 - Requirement IDs: REQ-F01, REQ-E01, REQ-S01, REQ-S03
 - Study modules: S-03, S-05, S-06, S-07, S-08, S-10
 - Audit items: AUD-09, AUD-10, AUD-14, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and non-goals
 
@@ -1220,14 +1220,101 @@ neither the test plaintext nor the generated hash.
 | Interim complete Maven `clean verify` with deprecation details | Run every application, API, persistence and service test without the new warning | Exit 0; `BUILD SUCCESS`; 24 tests, 0 failures/errors/skips; Maven time 5.193 seconds; no P5.2 deprecation warning |
 | Focused DTO validation test | Prove surrounding email whitespace is rejected | Exit 0; `BUILD SUCCESS`; 7 tests passed; Maven time 2.017 seconds |
 | Final complete Maven `clean verify` with deprecation details | Re-run the complete suite including the whitespace policy | Exit 0; `BUILD SUCCESS`; 25 tests, 0 failures/errors/skips; Maven time 5.320 seconds; no P5.2 deprecation warning |
+| Gitea feature workflow run 2028 | Repeat the suite for exact pushed commit `3f1b3fd` | Passed; all 25 tests passed; Maven time 5.602 seconds |
 | `docker compose down` | Remove the disposable MongoDB container and network | Exit 0; container and network removed |
 
-The unchanged host-Java Mockito dynamic-agent warning remains documented. CI will
-verify the Java 21 target and MongoDB service after an approved push.
+The unchanged host-Java Mockito dynamic-agent warning remains documented. Gitea
+verified the Java 21 target and MongoDB service for exact commit `3f1b3fd`.
+
+### Follow-up decision
+
+After P5.2, the student approved public registration that always creates `user`.
+Initial admin creation will be a separate later opt-in environment-based bootstrap
+that is disabled by default, uses the same encoder, commits/logs no secret and
+refuses silent promotion. The remaining authorization matrix is still open.
+
+## 2026-07-15 — P5.3 — Public registration HTTP endpoint
+
+- Branch: `feature/secure-registration`
+- Proposed commit message: `feat(user): expose safe registration endpoint`
+- Requirement IDs: REQ-F01, REQ-F03, REQ-E01, REQ-O01, REQ-O02, REQ-S01,
+  REQ-S02, REQ-S03, REQ-Q02, REQ-Q04, REQ-Q05
+- Study modules: S-02, S-03, S-04, S-06, S-07, S-08, S-10, S-11
+- Audit items: AUD-01, AUD-02, AUD-08, AUD-09, AUD-10, AUD-13, AUD-14,
+  AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and non-goals
+
+Expose the already-safe registration service through the smallest production
+HTTP boundary. Success must return 201, a password-free response and a Location
+header; invalid, malformed and duplicate input must produce safe 4XX responses.
+Login, tokens, other User CRUD, Product CRUD, Spring Security rules, the approved
+initial-admin bootstrap and HTTPS remain outside P5.3.
+
+### Approved design
+
+- `POST /users` is public registration and always creates role `user`. The
+  request DTO contains no role component, and the service remains the final role
+  boundary even if a client sends an extra JSON property.
+- Successful creation returns `201 Created`, `Location: /users/{id}` and the
+  existing safe `UserResponse`.
+- `DuplicateEmailException` maps to a fixed RFC 9457 `409 Conflict` with title
+  `Registration conflict` and detail `Email is already registered`; it exposes
+  neither the submitted email nor MongoDB details.
+- The controller delegates business behavior to the service and uses explicit
+  constructor injection. It does not encode, query or construct persistence
+  documents itself.
+- Registration is reachable now because the project intentionally has no web
+  security module yet. P7 must preserve the approved public behavior explicitly
+  when security filters are added and prove it with an anonymous request test.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `UserController.java` | Adds production `POST /users` mapping and 201 response | Expose only the approved registration service contract |
+| `ApiExceptionHandler.java` | Maps duplicate registration to fixed 409 Problem Detail | Give an expected conflict a safe client status and body |
+| `UserRegistrationControllerIntegrationTests.java` | Exercises production MVC through real MongoDB | Prove HTTP, validation, persistence, fixed role and credential boundaries together |
+| `README.md` | Documents current endpoint and a PowerShell/curl call | Let an auditor start and call implemented behavior without implying unfinished CRUD or HTTPS |
+| Plan/study/log/audit documents | Records decisions, concepts and observed evidence | Keep scope, learning and audit claims synchronized |
+
+### Verified request behavior
+
+The five focused production-controller tests prove successful creation, ignored
+client `admin` input, invalid fields, malformed JSON and case-insensitive duplicate
+conflict. The successful test reads the stored MongoDB document to prove the
+normalized email, fixed role and bcrypt value, then verifies the encoder matches
+the submitted password. Response JSON and captured DEBUG output contain neither
+the raw password nor stored hash.
+
+MockMvc does not open a network socket, so the packaged JAR was also started as a
+controlled local process. A .NET HTTP client called `127.0.0.1:8080/users` and
+verified 201, a matching relative Location, normalized email, role `user`, no
+password field and no credential match in logs. Windows PowerShell's
+`Invoke-WebRequest` threw a `NullReferenceException` while handling an otherwise
+completed 201 response, so it was not used as evidence; the successful HttpClient
+result was used instead. Leftover verification JAR processes were identified by
+their exact command lines before being stopped, and port 8080 was finally verified
+free.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `UserRegistrationControllerIntegrationTests` | Run the production HTTP-to-MongoDB slice | Exit 0; `BUILD SUCCESS`; 5 tests passed; Maven time 4.313 seconds |
+| Successful registration assertions | Prove 201, Location, normalized identity, fixed role and safe body/storage | Passed through production controller/service/repository with a real MongoDB document and matching bcrypt encoding |
+| Invalid/malformed/duplicate assertions | Return safe 400/409 responses without extra writes or leaked input | Passed; duplicate count remained one and fixed Problem Details were returned |
+| Complete Maven `clean verify` with deprecation details | Run the full current suite | Exit 0; `BUILD SUCCESS`; 30 tests, 0 failures/errors/skips; Maven time 6.017 seconds; no new deprecation warning |
+| Packaged-JAR real-network check | Prove a listener and actual 201 HTTP contract | Passed on port 8080; Location matched the new ID, email was normalized, attempted `admin` became `user`, and response/log checks found no credential data |
+| Process and Compose cleanup | Leave no verification service running | Packaged JAR processes stopped, port 8080 verified free, and MongoDB container/network removed |
+
+The existing non-failing Mockito dynamic-agent warning on host Java 26 remains
+unchanged. P5.3 is not CI verified until its approved commit is pushed and its
+exact Gitea workflow run passes.
 
 ### Remaining work
 
-- Before P5.3, approve whether registration is public and how the initial admin is
-  created without allowing public admin selection.
-- P5.3 can then add the smallest POST endpoint and map `DuplicateEmailException`
-  to a fixed 409 Problem Detail with full MockMvc/MongoDB coverage.
+- Review this increment's diff, then commit and push only after approval.
+- Verify the exact pushed commit in Gitea before calling P5.3 complete or deciding
+  whether the P5 phase exit gate is satisfied.

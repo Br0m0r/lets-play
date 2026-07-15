@@ -22,14 +22,15 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 
 ## Current state
 
-- Active phase: **P2 — Gitea CI foundation**
-- Active increment: **P2.2 — Maven dependency caching in Gitea Actions**
+- Active phase: **P3 — MongoDB persistence foundation**
+- Active increment: **P3.1 — Environment-based MongoDB configuration**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
 - Approved authorization matrix: **Not yet decided**
 - Approved token approach: **Not yet decided**
-- Approved MongoDB test approach: **Not yet decided**
+- Approved MongoDB test approach: **Runner-managed MongoDB service container in
+  Gitea CI and the same pinned image through Docker Compose locally**
 - Bonus work allowed: **No**
 
 Update this section only after the student approves a phase transition.
@@ -42,7 +43,7 @@ These decisions affect later phases and must not be invented silently.
 |---|---|---|---|
 | D-01 | Java version, Spring Boot version and Maven/Gradle based on repository constraints | P1 | APPROVED — Java 21 target, Spring Boot 4.1.0, Maven Wrapper |
 | D-02 | Package name, artifact name and local run environment | P1 | APPROVED — `com.mfoteino.letsplay`, `lets-play`, Windows/PowerShell with `mvnw.cmd` |
-| D-03 | Reproducible MongoDB testing strategy supported locally and in Gitea CI | P3 | OPEN |
+| D-03 | Reproducible MongoDB testing strategy supported locally and in Gitea CI | P3 | APPROVED — runner-managed `mongo:8.0.26` service in CI and Docker Compose locally; environment-based URI; no Docker socket mounted into jobs |
 | D-04 | Endpoint contract, PUT/PATCH policy and response shapes | P4 | OPEN |
 | D-05 | Authorization and ownership matrix | P6 | OPEN |
 | D-06 | Token format, signing strategy, expiry and secret source | P6 | OPEN |

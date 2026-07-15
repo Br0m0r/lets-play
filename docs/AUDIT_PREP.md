@@ -25,12 +25,12 @@ features are verified; do not mark planned behavior as complete.
 | AUD-08 | Submit invalid/malformed input and receive suitable 4XX | REQ-S02/E01 | P4 onward | NOT IMPLEMENTED | — | — |
 | AUD-09 | Confirm stored passwords are encoded | REQ-S01 | P5 | NOT IMPLEMENTED | — | — |
 | AUD-10 | Confirm password/hash is absent from responses/logs | REQ-S03 | P4/P5 | NOT IMPLEMENTED | — | — |
-| AUD-11 | Review MongoDB query/input safety | REQ-S04 | P3/P10 | NOT IMPLEMENTED | — | — |
+| AUD-11 | Review MongoDB query/input safety | REQ-S04 | P3/P10 | PARTIAL | `pom.xml`; `application.properties`; `MongoConnectionIntegrationTests` | Environment-based connection and literal ping are locally verified; no client input or application query path exists yet, so CRUD/query-safety evidence remains pending |
 | AUD-12 | Run and call the application over HTTPS | REQ-S05 | P10 | NOT IMPLEMENTED | — | — |
 | AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | NOT IMPLEMENTED | — | — |
-| AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | NOT IMPLEMENTED | — | — |
+| AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | LOCALLY VERIFIED | Constructor in `MongoConnectionIntegrationTests` | `clean verify` constructed the test with an injected final `MongoTemplate` and its real ping test passed; production injection evidence can be added when an application service exists |
 | AUD-15 | Verify security annotations and their behavior | REQ-Q03 | P7 | NOT IMPLEMENTED | — | — |
-| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | Repository-scoped Docker runner 2.0.0 matched `ubuntu-22.04`; corrected feature run 1980, PR run 1981 and merged-`main` run 1982 passed with Temurin Java 21.0.11, `BUILD SUCCESS` and 1 test with no failures/errors; P2.2 dependency-cache behavior remains pending remote verification |
+| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P2.2 run 1983 saved a roughly 52 MB Maven cache after a miss; PR run 1984 and merged-`main` run 1985 restored it and passed verification in about 3 seconds of Maven time; P3.1's MongoDB service/test change is locally verified but still needs its own remote run |
 
 ## Authorization matrix
 
@@ -68,7 +68,7 @@ source of truth.
 | `@PostMapping` | Create/login operation | TBD | HTTP test | NOT IMPLEMENTED |
 | `@PutMapping` | Approved update semantics | TBD | HTTP test | NOT IMPLEMENTED |
 | `@DeleteMapping` | Delete operation | TBD | HTTP test | NOT IMPLEMENTED |
-| `@Autowired` | Explicit constructor injection evidence | TBD | Context/unit test | NOT IMPLEMENTED |
+| `@Autowired` | Explicit constructor injection evidence | `MongoConnectionIntegrationTests` constructor | Local Spring integration test injects `MongoTemplate` and passes a real ping | LOCALLY VERIFIED |
 | `@EnableWebSecurity` | Web security configuration | TBD | Security test | NOT IMPLEMENTED |
 | `@EnableMethodSecurity` | Method rules enabled | TBD | Security test | NOT IMPLEMENTED |
 | `@PermitAll` | Meaningful anonymous method | TBD | Anonymous test | NOT IMPLEMENTED |

@@ -23,7 +23,7 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 ## Current state
 
 - Active phase: **P4 — HTTP contracts, DTOs and errors**
-- Active increment: **P4.1 — Request/response DTOs and Bean Validation**
+- Active increment: **P4.2 — Response mapping and safe Problem Details**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**

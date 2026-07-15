@@ -22,15 +22,15 @@ features are verified; do not mark planned behavior as complete.
 | AUD-05 | Observe admin/user/ownership restrictions | REQ-A02/A03 | P7–P9 | NOT IMPLEMENTED | — | — |
 | AUD-06 | Access Product GET anonymously | REQ-F04 | P7/P9 | NOT IMPLEMENTED | — | — |
 | AUD-07 | Update/delete/read a missing resource safely | REQ-E01/E02 | P8/P9 | NOT IMPLEMENTED | — | — |
-| AUD-08 | Submit invalid/malformed input and receive suitable 4XX | REQ-S02/E01 | P4 onward | NOT IMPLEMENTED | — | — |
+| AUD-08 | Submit invalid/malformed input and receive suitable 4XX | REQ-S02/E01 | P4 onward | PARTIAL | `ApiExceptionHandler`; validated request DTOs | Full-context MockMvc tests receive safe RFC 9457 400 responses for invalid fields and malformed JSON through a test-only controller; production CRUD endpoints remain pending |
 | AUD-09 | Confirm stored passwords are encoded | REQ-S01 | P5 | NOT IMPLEMENTED | — | — |
-| AUD-10 | Confirm password/hash is absent from responses/logs | REQ-S03 | P4/P5 | PARTIAL | `UserResponse`; separate request/response DTOs | Local `ApiResponseSerializationTests` proves User response JSON contains no password field; future controller responses and final log review remain pending |
+| AUD-10 | Confirm password/hash is absent from responses/logs | REQ-S03 | P4/P5 | PARTIAL | `UserResponse`; `UserResponseMapper`; redacted `UserCreateRequest`; logging guard | Local serialization/mapping tests prove no password response field or hash value; captured DEBUG output excludes a plaintext password sentinel; future production endpoints and final log review remain pending |
 | AUD-11 | Review MongoDB query/input safety | REQ-S04 | P3/P10 | PARTIAL | `UserRepository`; `ProductRepository`; repository integration tests | Local verification and Gitea run 2005 prove derived queries bind constrained values and `{\"$ne\": null}` remains email text; later service/HTTP input paths and final P10 review remain pending |
 | AUD-12 | Run and call the application over HTTPS | REQ-S05 | P10 | NOT IMPLEMENTED | — | — |
-| AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | PARTIAL | `UserDocument`; `ProductDocument`; request DTO records | Data annotations are CI verified; local `ApiDtoValidationTests` verifies the P4.1 validation constraints; controller annotations remain unimplemented |
+| AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | PARTIAL | `UserDocument`; `ProductDocument`; request DTO records | Data and validation annotations are CI verified through Gitea run 2009; resource-controller annotations remain unimplemented |
 | AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | CI VERIFIED | Constructor in `MongoConnectionIntegrationTests` | Local verification and Gitea run 1997 constructed the test with an injected final `MongoTemplate` and passed its real ping; production injection evidence can be added when an application service exists |
 | AUD-15 | Verify security annotations and their behavior | REQ-Q03 | P7 | NOT IMPLEMENTED | — | — |
-| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P3.1/P3.2 feature, PR and main runs through 2004 passed; P3.3 feature run 2005 restored the cache, executed the repository suite and passed all 8 tests |
+| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P3 runs through merged-main 2008 passed; P4.1 feature run 2009 passed all 16 tests for commit `650e6b3` |
 
 ## Authorization matrix
 
@@ -78,6 +78,7 @@ failures. D-06 will define the token response rather than inventing it during P4
 | `@Id` | Map Java IDs to MongoDB `_id` | `UserDocument.id`; `ProductDocument.id` | Local and Gitea run 2001 mapping tests assert both `_id` keys | CI VERIFIED |
 | `@Field` | Preserve required storage keys where clearer Java names differ | `UserDocument.passwordHash`; `ProductDocument.ownerId` | Local and Gitea run 2001 assert `password`/`userId` and reject Java-only key names | CI VERIFIED |
 | `@Indexed` | Enforce exact stored-email uniqueness | `UserDocument.email` | Local and Gitea run 2005 verify named unique index and duplicate rejection | CI VERIFIED |
+| `@RestControllerAdvice` | Apply safe Problem Details handling across REST controllers | `ApiExceptionHandler` | Full-context MockMvc invalid/malformed-body tests | LOCALLY VERIFIED |
 | `@RestController` | REST controller | TBD | HTTP test | NOT IMPLEMENTED |
 | `@RequestMapping` | Resource base path | TBD | HTTP test | NOT IMPLEMENTED |
 | `@GetMapping` | Read operation | TBD | HTTP test | NOT IMPLEMENTED |
@@ -90,7 +91,8 @@ failures. D-06 will define the token response rather than inventing it during P4
 | `@PermitAll` | Meaningful anonymous method | TBD | Anonymous test | NOT IMPLEMENTED |
 | `@PreAuthorize` | Rule checked before method execution | TBD | Role/owner test | NOT IMPLEMENTED |
 | `@PostAuthorize` | Safe single-result rule checked before return | TBD | Owner/non-owner test | NOT IMPLEMENTED |
-| Validation annotations | DTO constraints | User/Product create and update request records | Local Bean Validation tests reject blank, malformed, missing and non-positive values | LOCALLY VERIFIED |
+| Validation annotations | DTO constraints | User/Product create and update request records | Gitea run 2009 verifies blank, malformed, missing and non-positive values are rejected | CI VERIFIED |
+| `@Valid` | Trigger request DTO validation at the MVC boundary | Test-only validation controller pending production controllers | Full-context MockMvc invalid-body test | LOCALLY VERIFIED |
 
 ## Manual scenario register
 

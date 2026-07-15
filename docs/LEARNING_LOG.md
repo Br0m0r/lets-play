@@ -995,10 +995,11 @@ changed because that unrelated repair was not part of the approved increment.
 
 - Branch: `feature/api-contracts`
 - Proposed commit message: `feat(api): map responses and handle invalid requests`
+- Commit: `825ac2b`
 - Requirement IDs: REQ-F03, REQ-E01, REQ-S02, REQ-S03
 - Study modules: S-04, S-06, S-07, S-10
 - Audit items: AUD-08, AUD-10, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and non-goals
 
@@ -1070,10 +1071,14 @@ cannot publish a submitted password in CI output.
 | Final focused MVC test | Verify explicit type, safe body/log output and disabled failure printing | Exit 0; `BUILD SUCCESS`; 2 tests passed; Maven time 4.081 seconds |
 | Final complete Maven `clean verify` | Run every application, DTO, MVC and MongoDB test | Exit 0; `BUILD SUCCESS`; 20 tests, 0 failures/errors/skips; Maven time 5.198 seconds |
 | `docker compose down` | Remove temporary MongoDB container and network | Exit 0; container and network removed |
+| P4.2 feature workflow run 2011 | Repeat the complete suite on the pushed commit | Passed for exact commit `825ac2b`; all 20 tests passed; Maven time 4.986 seconds |
 
 ### Remaining work
 
-- Review, commit and push P4.2 only after approval, then verify Gitea CI.
-- P4 still needs production-independent coverage for the remaining approved error
-  categories or a documented decision to defer not-found/conflict to their owning
-  CRUD phases.
+- The approved closeout decision defers missing-resource 404 behavior to P8/P9,
+  because those CRUD slices introduce real lookups. Duplicate-registration 409
+  behavior is deferred to P5, which introduces user creation and duplicate
+  detection.
+- P4's feature-branch exit gate is satisfied. Review and merge the branch only
+  after approval, then verify the pull-request and merged-`main` workflows before
+  starting P5.

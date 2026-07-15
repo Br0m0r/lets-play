@@ -23,7 +23,7 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 ## Current state
 
 - Active phase: **P4 — HTTP contracts, DTOs and errors**
-- Active increment: **P4.2 — Response mapping and safe Problem Details**
+- Active increment: **P4 closeout — record CI evidence and approved deferrals**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -171,8 +171,15 @@ completed; earlier phases may prepare supporting code.
 - Goal: define request/response DTOs, validation, mapping and a consistent error
   response before public CRUD controllers grow.
 - Decide endpoint paths, update semantics and status codes through D-04.
+- P4.1 commit `650e6b3` passed feature-branch Gitea run 2009; P4.2 commit
+  `825ac2b` passed feature-branch Gitea run 2011 with all 20 tests.
+- Not-found behavior is deferred to the P8/P9 CRUD slices, where real resource
+  lookups exist. Duplicate-registration conflict behavior is deferred to P5,
+  where user creation and duplicate detection are introduced.
 - Exit gate: malformed and invalid input has tested 4XX behavior; response models
   cannot serialize password fields.
+- Exit-gate status: satisfied on `feature/api-contracts`; P4 remains active until
+  the branch is reviewed, merged with approval and verified on `main`.
 
 ### P5 — Safe user creation
 

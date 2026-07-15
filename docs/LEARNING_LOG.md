@@ -915,3 +915,78 @@ test's before/after cleanup completed against the disposable database.
 - Review, commit and push this remote-evidence update only after approval.
 - Open a pull request only after separate approval, then verify its workflow,
   approved merge and resulting `main` workflow before closing P3 or starting P4.
+
+## 2026-07-15 — P4.1 — API DTO and validation contracts
+
+- Branch: `feature/api-contracts`
+- Proposed commit message: `feat(api): add validated request and response DTOs`
+- Requirement IDs: REQ-F03, REQ-S02, REQ-S03, REQ-Q04
+- Study modules: S-02, S-04, S-06
+- Audit items: AUD-08, AUD-10, AUD-13
+- Status: LOCALLY VERIFIED
+
+### Goal and non-goals
+
+Approve D-04 and create immutable request/response DTOs for User and Product with
+Bean Validation and JSON safety tests. Controllers, HTTP error handling, mapping,
+normalization, password encoding, persistence writes, authentication and
+authorization remain outside P4.1.
+
+### Before implementation and approved design
+
+- P3.3 was manually merged as `6924a1c`; merged-main Gitea run 2008 passed all 8
+  persistence tests, so the P3 exit gate was satisfied before P4 began.
+- The approved resources are `/users`, `/products` and later `/auth/login`.
+  POST uses 201, GET/PUT 200 and DELETE 204. PUT fully replaces client-writable
+  fields, PATCH is omitted, lists are arrays and errors will use RFC 9457 Problem
+  Details.
+- User responses structurally exclude password data. Public User creation excludes
+  role, and Product write requests exclude ownership because clients cannot grant
+  themselves authority.
+- The student approved the recommendation after the DTO, trust-boundary and PUT
+  behavior were explained. D-05 still owns access and ownership policy.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `pom.xml` | Adds the validation starter | Supply Jakarta Validation and its implementation |
+| `user/api/*Request.java` | Adds validated create/update records | Define writable User input without role selection |
+| `UserResponse.java` | Adds the public User response record | Make password/hash serialization structurally impossible |
+| `product/api/*Request.java` | Adds validated create/update records | Define Product input without client ownership |
+| `ProductResponse.java` | Adds the public Product response record | Expose the exercise field name `userId` |
+| `ApiDtoValidationTests.java` | Exercises valid and invalid request records | Verify the annotations with the real validation provider |
+| `ApiResponseSerializationTests.java` | Serializes both response records | Prove response field names and password absence |
+| Plan/study/log/audit documents | Records D-04, concepts and local evidence | Keep requirements, learning and audit traceability synchronized |
+
+### Implementation and security boundary
+
+Java records keep the DTOs immutable and limited to declared components. Bean
+Validation rejects blank names/descriptions, malformed or oversized email, short
+passwords and missing/non-positive prices. It does not sanitize or transform
+values. No code maps the incoming plaintext password to `UserDocument`, so P5
+remains the first phase allowed to introduce that path together with encoding.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused Maven test | Compile DTOs and run validation/serialization tests | Exit 0; `BUILD SUCCESS`; 8 tests, 0 failures/errors/skips; Maven time 4.397 seconds |
+| `docker compose up --detach --wait` | Start the pinned MongoDB service for the complete suite | Exit 0; container reported `Healthy` |
+| Complete Maven `clean verify` | Run new DTO checks and all existing application/persistence checks | Exit 0; `BUILD SUCCESS`; 16 tests, 0 failures/errors/skips; Maven time 4.557 seconds |
+| User validation tests | Accept valid create/update and reject invalid/incomplete values | Passed |
+| Product validation tests | Accept valid create/update and reject blank/missing/non-positive values | Passed |
+| User serialization test | Serialize only id, name, email and role | Passed; JSON contained no case-insensitive `password` text |
+| Product serialization test | Use public `userId`, not persistence name `ownerId` | Passed |
+| `docker compose down` | Remove temporary container and network | Exit 0; container and network removed |
+
+The generated `mvnw.cmd` stopped before Maven because its PowerShell symlink check
+indexed a null `Target` value. The focused tests therefore invoked the already
+cached Maven 3.9.16 distribution selected by the wrapper. The wrapper file was not
+changed because that unrelated repair was not part of the approved increment.
+
+### Remaining work
+
+- Review the diff and obtain approval before committing or pushing P4.1.
+- P4.2 will add response mapping and the approved Problem Details error behavior;
+  no production registration endpoint may persist a password before P5 encoding.

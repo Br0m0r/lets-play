@@ -87,7 +87,7 @@ revocation store.
 | `@RestControllerAdvice` | Apply safe Problem Details handling across REST controllers | `ApiExceptionHandler` | Production-controller MockMvc invalid, malformed and duplicate-body tests | LOCALLY VERIFIED |
 | `@RestController` | Serialize REST results from a production resource controller | `UserController` | MockMvc and packaged-JAR HTTP tests | LOCALLY VERIFIED |
 | `@RequestMapping` | Set the User resource base path | `UserController` | Tests call `POST /users` | LOCALLY VERIFIED |
-| `@GetMapping` | Read operation | `UserController.list`; `UserController.get` | MockMvc tests cover admin list and self/admin single reads | LOCALLY VERIFIED |
+| `@GetMapping` | Read operation | `UserController.list`; `UserController.get` | Gitea run 2060 covers admin list and self/admin single reads | CI VERIFIED |
 | `@PostMapping` | Create a User through POST | `UserController.register` | Successful/invalid/duplicate HTTP tests | LOCALLY VERIFIED |
 | `@PutMapping` | Approved update semantics | TBD | HTTP test | NOT IMPLEMENTED |
 | `@DeleteMapping` | Delete operation | TBD | HTTP test | NOT IMPLEMENTED |
@@ -95,7 +95,7 @@ revocation store.
 | `@EnableWebSecurity` | Web security configuration | `SecurityConfiguration` | Security integration tests | CI VERIFIED |
 | `@EnableMethodSecurity` | Method rules enabled | `SecurityConfiguration` | Authorization probe tests | CI VERIFIED |
 | `@PermitAll` | Meaningful anonymous method | TBD | Anonymous test | NOT IMPLEMENTED |
-| `@PreAuthorize` | Rule checked before method execution | `AuthorizationIntegrationTests` probe; `UserController.list/get` | Gitea run 2058 proves the annotation mechanism; P8.1 local tests prove production list/self/admin rules | LOCALLY VERIFIED |
+| `@PreAuthorize` | Rule checked before method execution | `AuthorizationIntegrationTests` probe; `UserController.list/get` | Gitea run 2058 proves the annotation mechanism; run 2060 proves production list/self/admin rules | CI VERIFIED |
 | `@PostAuthorize` | Safe single-result rule checked before return | `AuthorizationIntegrationTests` probe | Owner/admin 200, other user 403; Gitea run 2058 | CI VERIFIED |
 | Validation annotations | DTO constraints | User/Product create and update request records | Gitea run 2009 verifies blank, malformed, missing and non-positive values are rejected | CI VERIFIED |
 | `@Valid` | Trigger request DTO validation at the MVC boundary | `UserController.register` | Production-controller MockMvc invalid-body test | LOCALLY VERIFIED |
@@ -117,11 +117,11 @@ expected status/body, actual result and date verified.
 | Expired token | 401 | P6 | NOT IMPLEMENTED |
 | User attempts admin-only action | 403 | P7/P8 | LOCALLY VERIFIED |
 | Anonymous Product GET | 200 | P7/P9 | CI VERIFIED |
-| Admin lists Users | 200 + User response array | P8 | LOCALLY VERIFIED |
-| User reads self | 200 + User response | P8 | LOCALLY VERIFIED |
-| User reads another User | 403 | P8 | LOCALLY VERIFIED |
-| Admin reads any User | 200 + User response | P8 | LOCALLY VERIFIED |
-| Read missing User | 404 Problem Detail | P8 | LOCALLY VERIFIED |
+| Admin lists Users | 200 + User response array | P8 | CI VERIFIED |
+| User reads self | 200 + User response | P8 | CI VERIFIED |
+| User reads another User | 403 | P8 | CI VERIFIED |
+| Admin reads any User | 200 + User response | P8 | CI VERIFIED |
+| Read missing User | 404 Problem Detail | P8 | CI VERIFIED |
 | Create Product | 201 | P9 | NOT IMPLEMENTED |
 | Owner updates Product | 200 | P9 | NOT IMPLEMENTED |
 | Non-owner updates Product | 403 or approved concealment policy | P9 | NOT IMPLEMENTED |

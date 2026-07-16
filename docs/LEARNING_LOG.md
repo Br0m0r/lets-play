@@ -1572,7 +1572,7 @@ production User/Product authorization is complete.
 - Requirement IDs: REQ-F01, REQ-A02, REQ-A03, REQ-E01, REQ-Q03, REQ-O02
 - Study modules: S-04, S-07, S-09, S-10
 - Audit items: AUD-02, AUD-05, AUD-07, AUD-08, AUD-13, AUD-15, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and boundary
 
@@ -1598,7 +1598,7 @@ User updates and deletion remain later P8 work; D-08 remains open.
 | Focused `UserReadAuthorizationIntegrationTests` | Exercise anonymous, role, ownership and missing-user paths | Exit 0; `BUILD SUCCESS`; 4 tests passed; Maven time 5.245 seconds |
 | Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full suite with production User read mappings | Exit 0; `BUILD SUCCESS`; 53 tests, 0 failures/errors/skips; Maven time 9.387 seconds; no new deprecation warning |
 | `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2060 | Repeat verification for exact pushed commit `9fdf53e` | Passed; exact SHA verified; CI reported `success` |
 
-P8.1 is locally verified and awaits commit/push approval. Gitea CI evidence will
-be recorded after the pushed commit. User update/delete and Product CRUD remain
-outside this increment.
+P8.1 is CI verified. User update/delete and Product CRUD remain outside this
+increment.

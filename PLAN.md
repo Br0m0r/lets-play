@@ -254,7 +254,7 @@ completed; earlier phases may prepare supporting code.
   rules, DTOs and error handling.
 - P8.1 adds `GET /users` for admins and `GET /users/{id}` for the subject or an
   admin, including safe 404 handling. User update/delete remain later P8 work.
-- P8.1 commit and CI evidence are pending review.
+- P8.1 commit `9fdf53e` passed Gitea feature-branch run 2060.
 - Decide deletion consequences through D-08 before delete behavior is added.
 - Exit gate: create/read/update/delete success and failure scenarios pass; password
   data is absent from every response.

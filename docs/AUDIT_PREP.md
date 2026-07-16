@@ -34,43 +34,47 @@ features are verified; do not mark planned behavior as complete.
 
 ## Authorization matrix
 
-D-05 is partially approved. Only the Register row is final; every remaining TBD
-cell requires a later explicit decision.
+D-05 is approved for the operations below. Deletion consequences remain the
+separate D-08 decision.
 
 | Operation | Anonymous | User | Resource owner | Admin |
 |---|---:|---:|---:|---:|
 | Register | Allow | Allow | N/A | Allow |
-| Login | TBD | TBD | N/A | TBD |
+| Login | Allow | Allow | N/A | Allow |
 | List/get Products | Required: allow | Required: allow | Required: allow | Required: allow |
-| Create Product | Deny | TBD | TBD | TBD |
-| Update/delete Product | Deny | TBD | TBD | TBD |
-| List/get Users | Deny | TBD | TBD | TBD |
-| Update/delete User | Deny | TBD | TBD | TBD |
+| Create Product | Deny | Allow | N/A | Allow |
+| Update/delete Product | Deny | Deny | Allow | Allow |
+| List Users | Deny | Deny | N/A | Allow |
+| Get User | Deny | Self only | N/A | Allow |
+| Update User | Deny | Self only | N/A | Allow |
+| Delete User | Deny | Self only; D-08 applies | N/A | Allow; D-08 applies |
 
 ## Endpoint contract
 
-The HTTP contract is approved through D-04. Registration access is additionally
-approved through the partial D-05 decision; other authorization columns remain
-subject to D-05, with only required anonymous Product reads fixed. Do not let
-controller code become the accidental source of truth.
+The HTTP contract is approved through D-04 and the authorization columns below
+through D-05. Deletion consequences remain subject to D-08. Do not let controller
+code become the accidental source of truth.
 
 | Method | Path | Purpose | Public? | Role/owner | Success | Important failures |
 |---|---|---|---|---|---|---|
 | POST | `/users` | Register a User | Yes | Creates `user` only | 201 + `Location` + User response | 400, 409 |
-| GET | `/users` | List Users | No | D-05 | 200 + response array | 401, 403 |
-| GET | `/users/{id}` | Read one User | No | D-05 | 200 + User response | 400, 401, 403, 404 |
-| PUT | `/users/{id}` | Fully replace writable User fields | No | D-05 | 200 + User response | 400, 401, 403, 404, 409 |
-| DELETE | `/users/{id}` | Delete one User | No | D-05/D-08 | 204 | 400, 401, 403, 404 |
-| POST | `/products` | Create an owned Product | No | D-05 | 201 + `Location` + Product response | 400, 401, 403 |
+| GET | `/users` | List Users | No | Admin | 200 + response array | 401, 403 |
+| GET | `/users/{id}` | Read one User | No | Self/admin | 200 + User response | 400, 401, 403, 404 |
+| PUT | `/users/{id}` | Fully replace writable User fields | No | Self/admin | 200 + User response | 400, 401, 403, 404, 409 |
+| DELETE | `/users/{id}` | Delete one User | No | Self/admin; D-08 | 204 | 400, 401, 403, 404 |
+| POST | `/products` | Create an owned Product | No | Authenticated user/admin; owner from token | 201 + `Location` + Product response | 400, 401, 403 |
 | GET | `/products` | List Products | Yes | None | 200 + response array | — |
 | GET | `/products/{id}` | Read one Product | Yes | None | 200 + Product response | 400, 404 |
-| PUT | `/products/{id}` | Fully replace writable Product fields | No | D-05 | 200 + Product response | 400, 401, 403, 404 |
-| DELETE | `/products/{id}` | Delete one Product | No | D-05 | 204 | 400, 401, 403, 404 |
-| POST | `/auth/login` | Exchange credentials for a token | D-05 | None | 200 + token response | 400, 401 |
+| PUT | `/products/{id}` | Fully replace writable Product fields | No | Owner/admin | 200 + Product response | 400, 401, 403, 404 |
+| DELETE | `/products/{id}` | Delete one Product | No | Owner/admin | 204 | 400, 401, 403, 404 |
+| POST | `/auth/login` | Exchange credentials for a token | Yes | None | 200 + token response | 400, 401 |
 
 List endpoints return JSON arrays without a pagination envelope. Error bodies use
 RFC 9457 Problem Details, with safe field-error details added for validation
-failures. D-06 will define the token response rather than inventing it during P4.
+failures. D-06 defines a 200 response with `accessToken`, `tokenType: Bearer` and
+`expiresIn`; the token is an HS256 JWT carrying `sub`, `role`, `iat` and `exp`.
+Its signing secret comes only from `JWT_SECRET`; P6 adds no refresh token or
+revocation store.
 
 ## Annotation evidence
 

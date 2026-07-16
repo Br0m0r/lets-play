@@ -25,8 +25,8 @@ large generic textbook unrelated to the repository.
 | S-05 | MongoDB and Spring Data MongoDB | P3 | PRACTISED |
 | S-06 | DTOs, mapping and Bean Validation | P4 | PRACTISED |
 | S-07 | Exceptions and global HTTP error handling | P4 | PRACTISED |
-| S-08 | Passwords, authentication and tokens | P5/P6 | PRACTISED |
-| S-09 | Roles, authorities and ownership authorization | P6/P7 | NOT STARTED |
+| S-08 | Passwords, authentication and tokens | P5/P6 | STUDY NEXT |
+| S-09 | Roles, authorities and ownership authorization | P6/P7 | STUDY NEXT |
 | S-10 | JUnit, Mockito, MockMvc and integration tests | P1 onward | PRACTISED |
 | S-11 | Git branches, commits, PRs and Gitea Actions | P0/P2 | PRACTISED |
 | S-12 | HTTPS, TLS, certificates and secret handling | P10 | NOT STARTED |
@@ -434,6 +434,25 @@ Readiness check: explain why passwords are never decrypted during login.
   then trace an invalid and a duplicate request through `ApiExceptionHandler`;
   point to the response DTO and captured-log assertions that exclude credentials.
 
+### P6 decision notes
+
+- **Authentication versus authorization:** login authenticates a credential pair
+  and issues a token. Authorization later uses the token's identity and role to
+  decide whether a requested operation is allowed. A valid token alone does not
+  grant every operation.
+- **Approved token:** P6 uses a short-lived HS256-signed JWT. Its claims are the
+  user ID (`sub`), fixed role (`role`), issued-at (`iat`) and expiry (`exp`). The
+  signing secret is supplied by `JWT_SECRET`, never committed or logged, and the
+  expiry is 15 minutes. The response uses Bearer-token terminology and does not
+  add refresh or revocation behavior yet.
+- **Credential verification:** login supplies the candidate password to
+  `PasswordEncoder.matches`; it never decrypts the stored bcrypt value. Invalid
+  email and invalid password must produce the same generic 401 response so the
+  endpoint does not reveal whether an account exists.
+- **Stateless limitation:** a signed token remains valid until expiry unless a
+  later revocation design is added. “Logout” in this phase means the client
+  discards its token; it is not server-side invalidation.
+
 ## S-09 — Authorization
 
 Study: authentication versus authorization; roles and authorities; request-level
@@ -442,6 +461,19 @@ versus method-level rules; ownership; `SecurityFilterChain`; `@EnableWebSecurity
 
 Readiness check: decide whether an owner and an admin can update the same Product
 and identify where each rule is enforced and tested.
+
+### P6 decision notes
+
+- Registration and login are public. Product reads are public by requirement.
+- Product creation requires an authenticated user or admin, and the owner is
+  taken from the authenticated identity rather than a client-supplied `userId`.
+- Product update/delete is allowed to the resource owner or an admin; another
+  authenticated user receives 403.
+- User listing is admin-only. A user may read/update their own record; an admin
+  may manage any user. Public request DTOs cannot change roles or ownership.
+- These are policy decisions, not proof of implementation. P7 will place the
+  security annotations and filter rules and test anonymous, 401, 403, owner and
+  admin paths.
 
 ## S-10 — Testing
 

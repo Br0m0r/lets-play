@@ -1316,6 +1316,53 @@ pinned CI environment.
 
 ### Remaining work
 
-- Review, commit and push this remote-evidence update only after approval.
-- Open a pull request only after separate approval, verify its workflow, merge
-  only after approval and then verify the merged-`main` workflow before P6.
+- PR #9 merged this branch into `main` as `4ac221e`; merged-main Gitea run 2048
+  passed. P5 is closed.
+- P6 requires the approved D-05/D-06 decisions below before implementation.
+
+## 2026-07-16 — P6.0 — Authentication and authorization decisions
+
+- Branch: `feature/token-authentication`
+- Proposed commit message: `docs(auth): record P6 security decisions`
+- Requirement IDs: REQ-A01, REQ-A02, REQ-A03, REQ-O02, REQ-Q03
+- Study modules: S-08, S-09, S-10, S-11
+- Audit items: AUD-04, AUD-05, AUD-06, AUD-15, AUD-16
+- Status: APPROVED DESIGN
+
+### Starting point
+
+The P5 branch was created from merged `main` commit `4ac221e`. PR #9 is closed as
+merged, and merged-main Gitea run 2048 passed. The working tree was clean before
+the new branch was created.
+
+### Approved D-05 authorization matrix
+
+- Registration and login are public. Registration always creates `user`.
+- Product list/get is public as required.
+- Product creation requires an authenticated user or admin; ownership comes from
+  the authenticated identity, never request JSON.
+- Product update/delete is restricted to the owner or admin; another user gets
+  403.
+- User listing is admin-only. A user may read/update their own record; an admin
+  may manage any user. Deletion consequences remain the separate D-08 decision.
+
+### Approved D-06 token contract
+
+- Login returns a short-lived HS256 JWT in a Bearer-token response with
+  `accessToken`, `tokenType` and `expiresIn`.
+- The JWT carries `sub`, `role`, `iat` and `exp`; expiry is 15 minutes.
+- `JWT_SECRET` is the environment-only signing-secret source. No secret or
+  production connection string is committed or logged.
+- P6 does not add refresh tokens or server-side revocation. Client logout means
+  discarding the token, documented as a stateless limitation.
+
+### Smallest next increment: P6.1
+
+P6.1 will add only the login request/response contract, credential lookup and
+`PasswordEncoder.matches` verification with safe generic 401 handling. Token
+signing, filters and protected-route authorization remain P6.2/P6.3.
+
+### Remaining work
+
+- Review and commit this decision record after approval.
+- Implement P6.1 only after the increment scope is approved.

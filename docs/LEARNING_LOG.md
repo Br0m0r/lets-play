@@ -1316,6 +1316,103 @@ pinned CI environment.
 
 ### Remaining work
 
-- Review, commit and push this remote-evidence update only after approval.
-- Open a pull request only after separate approval, verify its workflow, merge
-  only after approval and then verify the merged-`main` workflow before P6.
+- PR #9 merged this branch into `main` as `4ac221e`; merged-main Gitea run 2048
+  passed. P5 is closed.
+- P6 requires the approved D-05/D-06 decisions below before implementation.
+
+## 2026-07-16 — P6.0 — Authentication and authorization decisions
+
+- Branch: `feature/token-authentication`
+- Proposed commit message: `docs(auth): record P6 security decisions`
+- Requirement IDs: REQ-A01, REQ-A02, REQ-A03, REQ-O02, REQ-Q03
+- Study modules: S-08, S-09, S-10, S-11
+- Audit items: AUD-04, AUD-05, AUD-06, AUD-15, AUD-16
+- Status: CI VERIFIED
+
+### Starting point
+
+The P5 branch was created from merged `main` commit `4ac221e`. PR #9 is closed as
+merged, and merged-main Gitea run 2048 passed. The working tree was clean before
+the new branch was created.
+
+### Approved D-05 authorization matrix
+
+- Registration and login are public. Registration always creates `user`.
+- Product list/get is public as required.
+- Product creation requires an authenticated user or admin; ownership comes from
+  the authenticated identity, never request JSON.
+- Product update/delete is restricted to the owner or admin; another user gets
+  403.
+- User listing is admin-only. A user may read/update their own record; an admin
+  may manage any user. Deletion consequences remain the separate D-08 decision.
+
+### Approved D-06 token contract
+
+- Login returns a short-lived HS256 JWT in a Bearer-token response with
+  `accessToken`, `tokenType` and `expiresIn`.
+- The JWT carries `sub`, `role`, `iat` and `exp`; expiry is 15 minutes.
+- `JWT_SECRET` is the environment-only signing-secret source. No secret or
+  production connection string is committed or logged.
+- P6 does not add refresh tokens or server-side revocation. Client logout means
+  discarding the token, documented as a stateless limitation.
+
+### Smallest next increment: P6.1
+
+P6.1 will add only the login request contract, credential lookup and
+`PasswordEncoder.matches` verification with a safe generic failure. Token
+signing, HTTP 401 mapping, filters and protected-route authorization remain
+P6.2/P6.3.
+
+### Remaining work
+
+- P6.0 commit `eb3eeb5` passed feature-branch Gitea run 2049.
+- P6.1 is the next service-only increment; its code and tests are recorded below.
+
+## 2026-07-16 — P6.1 — Credential verification foundation
+
+- Branch: `feature/token-authentication`
+- Proposed commit message: `feat(auth): verify login credentials`
+- Requirement IDs: REQ-A01, REQ-S01, REQ-S03, REQ-O02
+- Study modules: S-06, S-08, S-10
+- Audit items: AUD-04, AUD-10, AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and boundary
+
+Add the smallest authentication foundation: validate a login request, normalize
+its email, look up the stored user, verify the candidate password with the shared
+`PasswordEncoder`, and return only non-sensitive identity data. Unknown email and
+wrong password use one fixed `InvalidCredentialsException`.
+
+This increment does not expose `/auth/login`, issue JWTs, map HTTP 401, add a
+security filter or protect routes. Token issuance and HTTP security remain P6.2
+and P6.3 work.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `LoginRequest.java` | Adds validated, redacted authentication input DTO | Keep credential input separate from persistence and logs |
+| `AuthenticatedUser.java` | Defines non-sensitive identity result | Give later token code only ID and role, not the document/hash |
+| `InvalidCredentialsException.java` | Defines one fixed credential failure | Prevent account-existence and database-detail disclosure |
+| `UserAuthenticationService.java` | Normalizes, looks up and matches credentials | Centralize the credential-verification boundary |
+| `UserAuthenticationServiceTests.java` | Tests normalization, identity result and safe failures | Prove service behavior without a database |
+| `UserAuthenticationServiceIntegrationTests.java` | Verifies registered credentials through real MongoDB | Prove the shared registration and authentication path together |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused authentication tests | Run unit and real-Mongo P6.1 tests | Exit 0; `BUILD SUCCESS`; 4 tests passed; Maven time 5.602 seconds |
+| Login DTO validation/redaction | Reject malformed credentials and keep the password out of `toString()` | Passed in `ApiDtoValidationTests`; the full suite reported 8 validation tests |
+| Final complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full current suite after the DTO assertions | Exit 0; `BUILD SUCCESS`; 35 tests, 0 failures/errors/skips; Maven time 6.883 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable test infrastructure | Exit 0; MongoDB container and network removed |
+
+The existing non-failing Mockito dynamic-agent warning on host Java 26 remains
+unchanged. No HTTP authentication or token audit item is claimed complete yet.
+
+### Remaining work
+
+- Review this increment and approve its commit/push.
+- P6.2 adds JWT signing and the public login response; P6.3 adds filters,
+  protected-route behavior and the approved 401/403 tests.

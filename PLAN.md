@@ -22,13 +22,13 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 
 ## Current state
 
-- Active phase: **P5 — Safe user creation**
-- Active increment: **P5.3 — Public registration HTTP endpoint**
+- Active phase: **P6 — Token authentication**
+- Active increment: **P6.1 — Credential verification foundation**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
-- Approved authorization matrix: **Not yet decided**
-- Approved token approach: **Not yet decided**
+- Approved authorization matrix: **D-05 approved — public registration/login and Product reads; authenticated User/Product rules use self/owner or admin access; public JSON cannot choose roles or ownership**
+- Approved token approach: **D-06 approved — short-lived HS256 JWT, `JWT_SECRET` environment source, 15-minute expiry, Bearer response, no refresh/revocation in this phase**
 - Approved MongoDB test approach: **Runner-managed MongoDB service container in
   Gitea CI and the same pinned image through Docker Compose locally**
 - Bonus work allowed: **No**
@@ -45,8 +45,8 @@ These decisions affect later phases and must not be invented silently.
 | D-02 | Package name, artifact name and local run environment | P1 | APPROVED — `com.mfoteino.letsplay`, `lets-play`, Windows/PowerShell with `mvnw.cmd` |
 | D-03 | Reproducible MongoDB testing strategy supported locally and in Gitea CI | P3 | APPROVED — runner-managed `mongo:8.0.26` service in CI and Docker Compose locally; environment-based URI; no Docker socket mounted into jobs |
 | D-04 | Endpoint contract, PUT/PATCH policy and response shapes | P4 | APPROVED — `/users`, `/products` and `/auth/login`; PUT fully replaces client-writable fields and PATCH is omitted; POST returns 201, GET/PUT 200 and DELETE 204; list responses are arrays; errors use RFC 9457 Problem Details; request DTOs exclude role/ownership and responses exclude password data |
-| D-05 | Authorization and ownership matrix | P6 | PARTIALLY APPROVED — `POST /users` is public and always creates role `user`; an initial admin will use a separate opt-in environment-based bootstrap that is disabled by default, uses the same encoder, commits/logs no secret and refuses silent promotion; all other authorization rules remain OPEN |
-| D-06 | Token format, signing strategy, expiry and secret source | P6 | OPEN |
+| D-05 | Authorization and ownership matrix | P6 | APPROVED — registration and login are public; Product reads are public; Product writes require the authenticated owner or admin; User reads/updates are self or admin; User listing is admin-only; public JSON cannot choose role/ownership; initial-admin bootstrap remains separate, opt-in and disabled by default; deletion consequences remain D-08 |
+| D-06 | Token format, signing strategy, expiry and secret source | P6 | APPROVED — signed HS256 JWT; 15-minute expiry; `sub`, `role`, `iat` and `exp` claims; Bearer transport; secret comes from environment `JWT_SECRET`; no refresh token or revocation in P6 |
 | D-07 | Local HTTPS profile and certificate-generation procedure | P10 | OPEN |
 | D-08 | User deletion/product ownership behavior | P8 | OPEN |
 
@@ -198,25 +198,29 @@ completed; earlier phases may prepare supporting code.
   9457 409 response. Invalid or malformed bodies remain fixed 400 responses.
 - P5.3 commit `d8fe9f1` passed feature-branch Gitea run 2031 for the exact
   pushed SHA.
+- PR #9 merged the P5 branch into `main` as `4ac221e`; merged-main Gitea run
+  2048 passed.
 - Public registration always creates `user`; it cannot bootstrap an admin. The
   approved initial-admin design is a later, separate, opt-in environment-based
   bootstrap that is disabled by default, uses the same encoder, exposes no
   committed/logged secret and refuses to silently promote an existing user.
-- The rest of D-05 remains open until P6/P7; when web security is introduced,
-  registration must be explicitly kept public and covered by an anonymous test.
+- D-05 is approved; D-08 still owns deletion consequences. When web security is
+  introduced, registration and login must remain explicitly public and covered
+  by anonymous-access tests.
 - Do not create an endpoint that can store a plaintext password, even temporarily.
 - Exit gate: tests prove stored passwords are encoded and responses/logs never
   contain plaintext or encoded passwords.
 - Feature-branch exit-gate status: satisfied. The documentation evidence update,
-  pull-request workflow and merged-`main` workflow remain before the P5 phase
-  transition.
+  pull-request workflow and merged-`main` workflow are complete; P5 is closed.
 
 ### P6 — Token authentication
 
 - Suggested branch: `feature/token-authentication`.
-- Decide D-05/D-06 before implementation.
-- Suggested increments: login contract, credential verification, token service,
-  authentication filter/provider, safe 401 responses and expiry tests.
+- D-05 and D-06 are approved before implementation.
+- P6.1: login DTO contract, credential verification and one safe
+  invalid-credentials failure; HTTP 401 mapping is added with the endpoint later.
+- P6.2: token service and expiry/claims tests.
+- P6.3: authentication filter/provider and protected-request tests.
 - Exit gate: valid tokens authenticate; missing, malformed, invalid and expired
   tokens behave as documented without leaking secrets.
 

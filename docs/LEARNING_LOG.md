@@ -1422,11 +1422,11 @@ unchanged. No HTTP authentication or token audit item is claimed complete yet.
 ## 2026-07-16 — P6.2 — JWT token service
 
 - Branch: `feature/jwt-token-service`
-- Proposed commit message: `feat(auth): add JWT token service`
+- Commit: `752d787 feat(auth): add JWT token service`
 - Requirement IDs: REQ-A01, REQ-O02, REQ-S03
 - Study modules: S-08, S-10, S-11
 - Audit items: AUD-04, AUD-10, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and boundary
 
@@ -1459,12 +1459,12 @@ install a bearer filter or protect routes. Those are P6.3 responsibilities.
 | Focused JWT tests | Compile the JOSE dependency and verify issuance/configuration | Exit 0; `BUILD SUCCESS`; 3 tests passed; Maven time 3.754 seconds |
 | Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full current suite with conditional token beans | Exit 0; `BUILD SUCCESS`; 38 tests, 0 failures/errors/skips; Maven time 6.632 seconds; no new deprecation warning |
 | `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2053 | Repeat verification for exact pushed commit `752d787` | Passed; exact SHA verified; CI reported `success` |
 
 The existing non-failing Mockito dynamic-agent warning on host Java 26 remains
 unchanged. No HTTP token or protected-route audit item is claimed complete yet.
 
 ### Remaining work
 
-- Review and approve the P6.2 commit/push.
 - P6.3 adds `/auth/login`, generic HTTP 401 mapping, bearer authentication
   filters and protected-route tests.

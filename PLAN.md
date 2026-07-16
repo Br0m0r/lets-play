@@ -224,6 +224,7 @@ completed; earlier phases may prepare supporting code.
 - P6.2 adds only the conditional HS256 token encoder/service, 15-minute claims
   and signature/expiry tests. `/auth/login`, HTTP 401 mapping and filters remain
   P6.3 work.
+- P6.2 commit `752d787` passed feature-branch Gitea run 2053.
 - P6.3: authentication filter/provider and protected-request tests.
 - Exit gate: valid tokens authenticate; missing, malformed, invalid and expired
   tokens behave as documented without leaking secrets.

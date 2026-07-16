@@ -1366,7 +1366,10 @@ P6.2/P6.3.
 ### Remaining work
 
 - P6.0 commit `eb3eeb5` passed feature-branch Gitea run 2049.
-- P6.1 is the next service-only increment; its code and tests are recorded below.
+- P6.1 commit `f422c4a` passed feature-branch Gitea run 2050. PR #10 merged it
+  into `main` as `0dd4f443`, and merged-main run 2052 passed.
+- P6.2 is the next token-service increment; its design and tests are recorded
+  below.
 
 ## 2026-07-16 — P6.1 — Credential verification foundation
 
@@ -1375,7 +1378,7 @@ P6.2/P6.3.
 - Requirement IDs: REQ-A01, REQ-S01, REQ-S03, REQ-O02
 - Study modules: S-06, S-08, S-10
 - Audit items: AUD-04, AUD-10, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and boundary
 
@@ -1413,6 +1416,55 @@ unchanged. No HTTP authentication or token audit item is claimed complete yet.
 
 ### Remaining work
 
-- Review this increment and approve its commit/push.
-- P6.2 adds JWT signing and the public login response; P6.3 adds filters,
-  protected-route behavior and the approved 401/403 tests.
+- P6.1 commit `f422c4a` passed run 2050 and merged-main run 2052; P6.1 is closed.
+- P6.2 adds the conditional JWT token service and claims tests below.
+
+## 2026-07-16 — P6.2 — JWT token service
+
+- Branch: `feature/jwt-token-service`
+- Proposed commit message: `feat(auth): add JWT token service`
+- Requirement IDs: REQ-A01, REQ-O02, REQ-S03
+- Study modules: S-08, S-10, S-11
+- Audit items: AUD-04, AUD-10, AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and boundary
+
+Add the approved HS256 JWT encoder and service. A token contains only the
+authenticated user's ID and role plus issued-at and expiry claims. The signing
+secret is read from `jwt.secret`/`JWT_SECRET`, must contain at least 32 UTF-8
+bytes and has no committed fallback. Existing startup remains usable without a
+secret because the token beans are conditional until the login feature activates
+them.
+
+This increment does not expose `/auth/login`, map invalid credentials to HTTP 401,
+install a bearer filter or protect routes. Those are P6.3 responsibilities.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `pom.xml` | Adds Spring Security JOSE support | Use maintained JWT signing primitives instead of custom cryptography |
+| `JwtTokenConfiguration.java` | Builds an HS256 encoder when a valid secret is configured | Enforce the environment-only secret boundary and minimum key length |
+| `JwtTokenService.java` | Issues 15-minute Bearer token responses | Centralize claims, lifetime and token shape |
+| `TokenResponse.java` | Defines the token response fields | Keep the future HTTP response separate from persistence/authentication internals |
+| `JwtTokenServiceTests.java` | Decodes and verifies an issued token | Prove signature, subject, role, issue time and expiry |
+| `JwtTokenConfigurationTests.java` | Rejects short secrets | Prove the minimum secret policy |
+| `JwtTokenConfigurationIntegrationTests.java` | Loads the conditional Spring bean with a test secret | Prove application-context wiring without exposing an HTTP endpoint |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused JWT tests | Compile the JOSE dependency and verify issuance/configuration | Exit 0; `BUILD SUCCESS`; 3 tests passed; Maven time 3.754 seconds |
+| Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full current suite with conditional token beans | Exit 0; `BUILD SUCCESS`; 38 tests, 0 failures/errors/skips; Maven time 6.632 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+
+The existing non-failing Mockito dynamic-agent warning on host Java 26 remains
+unchanged. No HTTP token or protected-route audit item is claimed complete yet.
+
+### Remaining work
+
+- Review and approve the P6.2 commit/push.
+- P6.3 adds `/auth/login`, generic HTTP 401 mapping, bearer authentication
+  filters and protected-route tests.

@@ -469,6 +469,26 @@ Readiness check: explain why passwords are never decrypted during login.
   security filter or protect routes. Those changes belong to the next increments
   and must not be inferred from a service-only credential test.
 
+### P6.2 study notes
+
+- **JOSE dependency:** `spring-security-oauth2-jose` supplies Spring Security's
+  JWT encoder and Nimbus JOSE implementation. P6.2 uses it rather than writing
+  signing or parsing code manually.
+- **Claims and lifetime:** `JwtTokenService` issues an HS256 JWT with `sub`,
+  `role`, `iat` and `exp`. The fixed 15-minute lifetime is returned as
+  `expiresIn: 900` with `tokenType: Bearer`.
+- **Secret boundary:** `JwtTokenConfiguration` reads `jwt.secret`, which is
+  supplied from the environment as `JWT_SECRET` in deployment. It rejects fewer
+  than 32 UTF-8 bytes and has no committed fallback. Until the endpoint is added,
+  the encoder/service beans are conditional so existing development startup does
+  not silently invent a secret.
+- **Deterministic tests:** production uses `Clock.systemUTC`; the unit test uses
+  a fixed `Clock` and decodes the signed token with the matching test key. This
+  proves the signature, subject, role, issue time and expiry without printing the
+  token or key.
+- **Boundary:** P6.2 does not authenticate an HTTP request. `/auth/login`, the
+  401 mapping and bearer filter remain P6.3 work.
+
 ## S-09 — Authorization
 
 Study: authentication versus authorization; roles and authorities; request-level

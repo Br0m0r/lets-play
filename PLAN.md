@@ -23,7 +23,7 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 ## Current state
 
 - Active phase: **P6 — Token authentication**
-- Active increment: **P6.1 — Credential verification foundation**
+- Active increment: **P6.2 — JWT token service**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -219,7 +219,11 @@ completed; earlier phases may prepare supporting code.
 - D-05 and D-06 are approved before implementation.
 - P6.1: login DTO contract, credential verification and one safe
   invalid-credentials failure; HTTP 401 mapping is added with the endpoint later.
-- P6.2: token service and expiry/claims tests.
+- P6.1 commit `f422c4a` passed feature-branch run 2050; PR #10 merged it into
+  `main` as `0dd4f443`, and merged-main run 2052 passed.
+- P6.2 adds only the conditional HS256 token encoder/service, 15-minute claims
+  and signature/expiry tests. `/auth/login`, HTTP 401 mapping and filters remain
+  P6.3 work.
 - P6.3: authentication filter/provider and protected-request tests.
 - Exit gate: valid tokens authenticate; missing, malformed, invalid and expired
   tokens behave as documented without leaking secrets.

@@ -23,7 +23,7 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 ## Current state
 
 - Active phase: **P6 — Token authentication**
-- Active increment: **P6.2 — JWT token service**
+- Active increment: **P6.3 — HTTP token authentication**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -225,7 +225,9 @@ completed; earlier phases may prepare supporting code.
   and signature/expiry tests. `/auth/login`, HTTP 401 mapping and filters remain
   P6.3 work.
 - P6.2 commit `752d787` passed feature-branch Gitea run 2053.
-- P6.3: authentication filter/provider and protected-request tests.
+- P6.3 adds the public `/auth/login` exchange, generic HTTP 401 mapping,
+  stateless bearer-token verification and protected-request tests. Role and
+  ownership authorization remain P7 work.
 - Exit gate: valid tokens authenticate; missing, malformed, invalid and expired
   tokens behave as documented without leaking secrets.
 

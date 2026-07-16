@@ -489,6 +489,28 @@ Readiness check: explain why passwords are never decrypted during login.
 - **Boundary:** P6.2 does not authenticate an HTTP request. `/auth/login`, the
   401 mapping and bearer filter remain P6.3 work.
 
+### P6.3 study notes
+
+- **Login controller:** `AuthController` composes the existing credential
+  service with `JwtTokenService`; it returns only the token response and never
+  returns a user document or password field.
+- **401 versus 403:** `401 Unauthorized` means the request has no valid
+  authentication. `403 Forbidden` is a later authorization decision for a
+  recognized identity; P6.3 does not implement roles or ownership rules.
+- **Security filter chain:** `SecurityConfiguration` disables server-side
+  sessions for this stateless API, permits only registration and login
+  anonymously, and sends other requests through the JWT decoder. Invalid,
+  missing and expired bearer tokens are rejected before a protected controller
+  runs.
+- **Secretless startup:** The login controller and web security configuration
+  activate only when `jwt.secret` is present. This keeps existing development
+  startup usable without silently inventing a signing key.
+- **Logging boundary:** `TokenResponse.toString()` redacts `accessToken`, and
+  the integration test captures logs to prove the issued JWT is not written.
+- **Test-only protected probe:** The protected route used by the integration
+  test exists only in test code. It proves filter behavior without adding an
+  artificial production resource before the real CRUD controllers exist.
+
 ## S-09 — Authorization
 
 Study: authentication versus authorization; roles and authorities; request-level

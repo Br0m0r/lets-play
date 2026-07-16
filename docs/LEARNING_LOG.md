@@ -1468,3 +1468,59 @@ unchanged. No HTTP token or protected-route audit item is claimed complete yet.
 
 - P6.3 adds `/auth/login`, generic HTTP 401 mapping, bearer authentication
   filters and protected-route tests.
+
+## 2026-07-16 — P6.3 — HTTP token authentication
+
+- Branch: `feature/http-token-auth`
+- Proposed commit message: `feat(auth): add HTTP token authentication`
+- Requirement IDs: REQ-A01, REQ-E01, REQ-E02, REQ-S03, REQ-O02
+- Study modules: S-08, S-09, S-10, S-11
+- Audit items: AUD-04, AUD-08, AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and boundary
+
+Expose the approved public login exchange and authenticate Bearer requests with
+the existing HS256 token service. Registration and login remain anonymous;
+other requests require a valid token. P6.3 does not decide roles, ownership or
+403 authorization behavior; those policies remain P7 work.
+
+The login controller and security filter activate only when `jwt.secret` is
+configured. This preserves secretless application startup while preventing a
+fallback signing key. `TokenResponse.toString()` redacts the access token so
+debug logging cannot print it.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `pom.xml` | Adds Spring Security web, config and resource-server modules | Supply the stateless JWT request filter and security configuration |
+| `JwtTokenConfiguration.java` | Adds a matching HS256 decoder | Verify signatures and expiry using the same environment secret |
+| `SecurityConfiguration.java` | Defines the conditional stateless filter chain | Permit registration/login and require authentication elsewhere |
+| `AuthController.java` | Adds `POST /auth/login` | Exchange validated credentials for the approved Bearer response |
+| `ApiExceptionHandler.java` | Maps invalid credentials to generic 401 Problem Details | Avoid account-enumeration details and successful error responses |
+| `TokenResponse.java` | Redacts the access token in `toString()` | Prevent token leakage through MVC/debug logging |
+| `AuthControllerSecurityIntegrationTests.java` | Tests login, 401s, bearer acceptance/rejection and log redaction | Prove HTTP behavior without adding a production-only probe route |
+| `README.md`, `PLAN.md`, study/audit docs | Document the endpoint, secret boundary and evidence | Keep auditor instructions and traceability current |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused JWT and `AuthControllerSecurityIntegrationTests` | Exercise deterministic token claims, login and bearer filter behavior through MockMvc and MongoDB | Exit 0; `BUILD SUCCESS`; 7 tests passed; Maven time 4.754 seconds |
+| Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full current suite with security enabled only for the secret-configured context | Exit 0; `BUILD SUCCESS`; 44 tests, 0 failures/errors/skips; Maven time 9.224 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+
+The first complete run exposed a startup regression: `@ConditionalOnBean` on the
+controller was evaluated before the conditional token service. Replacing it with
+the explicit `jwt.secret` property condition restored secretless startup. A
+later run also exposed that the existing fixed-time JWT unit test used a clock
+that had become past; its decoder now uses the same fixed clock. The complete
+suite then passed. The existing non-failing Mockito dynamic-agent warning on
+host Java 26 remains unchanged.
+
+### Remaining work
+
+- Review and approve the P6.3 commit/push.
+- Verify the feature-branch Gitea run and record its result.
+- P7 adds role and ownership authorization with the approved 403 behavior.

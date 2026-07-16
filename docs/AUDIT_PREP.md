@@ -18,7 +18,7 @@ features are verified; do not mark planned behavior as complete.
 | AUD-01 | Clone/start application and receive a response | REQ-O01 | P1/P11 | PARTIAL | `README.md`; `pom.xml`; `LetsPlayApplication`; `UserController` | Packaged P5.3 JAR listened on port 8080 and a real HTTP client received the verified 201 registration contract; clean-clone and final HTTPS audit procedures remain pending |
 | AUD-02 | Exercise all User CRUD operations | REQ-F01 | P8 | PARTIAL | `UserController`; `UserRegistrationService`; `UserRepository` | Production create operation is locally verified through HTTP and real MongoDB; list/get/update/delete remain unimplemented |
 | AUD-03 | Exercise all Product CRUD operations | REQ-F02 | P9 | NOT IMPLEMENTED | — | — |
-| AUD-04 | Authenticate with a token | REQ-A01 | P6 | NOT IMPLEMENTED | — | — |
+| AUD-04 | Authenticate with a token | REQ-A01 | P6 | LOCALLY VERIFIED | `AuthController`; `JwtTokenService`; `SecurityConfiguration`; `JwtTokenConfiguration` | MockMvc integration tests prove login issuance, generic invalid-credential 401, missing/malformed/expired-token rejection and valid bearer access; feature-branch CI is pending |
 | AUD-05 | Observe admin/user/ownership restrictions | REQ-A02/A03 | P7–P9 | NOT IMPLEMENTED | — | — |
 | AUD-06 | Access Product GET anonymously | REQ-F04 | P7/P9 | NOT IMPLEMENTED | — | — |
 | AUD-07 | Update/delete/read a missing resource safely | REQ-E01/E02 | P8/P9 | NOT IMPLEMENTED | — | — |

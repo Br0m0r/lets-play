@@ -15,6 +15,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 
 import com.mfoteino.letsplay.auth.AuthenticatedUser;
 import com.mfoteino.letsplay.auth.JwtTokenService;
@@ -55,7 +56,11 @@ class JwtTokenServiceTests {
 
 	private JwtDecoder decoder() {
 		SecretKeySpec key = new SecretKeySpec(TEST_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-		return NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
+		var decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
+		var timestampValidator = new JwtTimestampValidator();
+		timestampValidator.setClock(Clock.fixed(ISSUED_AT, ZoneOffset.UTC));
+		decoder.setJwtValidator(timestampValidator);
+		return decoder;
 	}
 
 }

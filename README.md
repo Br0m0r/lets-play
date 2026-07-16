@@ -1,21 +1,23 @@
 # Let's Play API
 
 Let's Play is an educational Spring Boot REST API under incremental development.
-It currently exposes safe public User registration backed by MongoDB; the
-remaining User/Product CRUD, login, authorization and HTTPS are still planned.
+It currently exposes safe public User registration and token login backed by
+MongoDB; the remaining User/Product CRUD, authorization and HTTPS are still
+planned.
 
 ## Current status
 
 - Spring Boot 4.1.0 with a Java 21 compilation target.
 - Maven Wrapper-based build; a global Maven installation is not required.
-- A locally verified 30-test suite covering application, MongoDB, DTO, error,
-  password-encoding, registration-service and registration-controller behavior.
+- A locally verified 44-test suite covering application, MongoDB, DTO, error,
+  password-encoding, registration, login and bearer-authentication behavior.
 - Gitea Actions workflow configured for pushes and pull requests.
 - Environment-based MongoDB configuration with a local Docker Compose service.
 - Public `POST /users` registration with fixed `user` role, encoded passwords,
   safe responses and RFC 9457 validation/duplicate errors.
-- No login, token authentication, authorization policy, other CRUD controllers or
-  HTTPS yet.
+- Public `POST /auth/login` returns a short-lived Bearer JWT when `JWT_SECRET` is
+  configured; protected requests require a valid token. Role/ownership policy,
+  other CRUD controllers and HTTPS are not implemented yet.
 
 This bootstrap is for local learning and verification, not production use.
 
@@ -56,7 +58,7 @@ $env:MONGODB_URI = 'mongodb://localhost:27017/lets_play_test'
 .\mvnw.cmd clean verify
 ```
 
-A successful current build reports 30 tests with no failures or errors and ends
+A successful current build reports 44 tests with no failures or errors and ends
 with `BUILD SUCCESS`. The suite includes a connection ping plus real repository
 and registration behavior; the ping alone proves only connectivity. Generated
 output is written under `target/` and is not committed.
@@ -151,10 +153,35 @@ returns a safe `409 Conflict` Problem Detail. Invalid fields or malformed JSON
 return safe `400 Bad Request` Problem Details. Responses contain neither the
 submitted password nor its stored encoding.
 
+To log in, configure a development-only secret of at least 32 UTF-8 bytes before
+starting the application:
+
+```powershell
+$env:JWT_SECRET = 'replace-this-with-a-local-secret-of-at-least-32-bytes'
+```
+
+Then exchange the registered credentials for a token:
+
+```powershell
+$loginBody = @{
+    email = 'ada@example.com'
+    password = 'local-test-password-42!'
+} | ConvertTo-Json
+
+$loginBody | curl.exe -i -X POST 'http://localhost:8080/auth/login' `
+    -H 'Content-Type: application/json' `
+    --data-binary '@-'
+```
+
+The response contains `accessToken`, `tokenType: Bearer` and `expiresIn: 900`.
+Treat the access token as sensitive: do not print or commit it. Invalid or
+unknown credentials return the same generic `401 Unauthorized` Problem Detail.
+
 This endpoint currently uses development HTTP because HTTPS belongs to P10. Do
 not expose it as a production service. Login, other User operations and all
-Product endpoints are not implemented yet, so AUD-01 and full CRUD audit evidence
-remain partial.
+Other User operations and all Product endpoints are not implemented yet, so
+AUD-01 and full CRUD audit evidence remain partial. Role and ownership checks
+remain planned for P7.
 
 ## Configuration and security
 
@@ -169,7 +196,9 @@ The committed local and CI MongoDB instances are disposable development/test
 services without authentication. The local port is bound only to `127.0.0.1`, and
 CI exposes MongoDB only on the job's internal container network. This is not a
 production deployment design. Never commit a real MongoDB URI containing
-credentials. Authentication, authorization and HTTPS belong to later phases.
+credentials. `JWT_SECRET` is the environment-only signing secret for the
+login/token feature; use a different secret outside local testing and never
+commit it. Authorization policy and HTTPS belong to later phases.
 
 ## Project documentation
 

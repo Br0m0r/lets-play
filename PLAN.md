@@ -22,8 +22,8 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 
 ## Current state
 
-- Active phase: **P6 — Token authentication**
-- Active increment: **P6.3 — HTTP token authentication**
+- Active phase: **P7 — Authorization policy**
+- Active increment: **P7.1 — Role and method authorization foundation**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -241,6 +241,9 @@ completed; earlier phases may prepare supporting code.
   exposes them; this is an explicit exception to “authenticated APIs only.”
 - Use `@EnableWebSecurity`, `@EnableMethodSecurity`, `@PermitAll`, `@PreAuthorize`
   and `@PostAuthorize` only in meaningful, tested locations.
+- P7.1 adds the role-claim-to-authority converter, enables method security and
+  verifies the approved 401/403, role and ownership behavior with a test-only
+  probe. Real User/Product controller annotations remain P8/P9 work.
 - Exit gate: 401/403/public-access tests pass and annotation evidence is recorded.
 
 ### P8 — User CRUD vertical slice

@@ -26,7 +26,7 @@ large generic textbook unrelated to the repository.
 | S-06 | DTOs, mapping and Bean Validation | P4 | PRACTISED |
 | S-07 | Exceptions and global HTTP error handling | P4 | PRACTISED |
 | S-08 | Passwords, authentication and tokens | P5/P6 | STUDY NEXT |
-| S-09 | Roles, authorities and ownership authorization | P6/P7 | STUDY NEXT |
+| S-09 | Roles, authorities and ownership authorization | P6/P7 | PRACTISED |
 | S-10 | JUnit, Mockito, MockMvc and integration tests | P1 onward | PRACTISED |
 | S-11 | Git branches, commits, PRs and Gitea Actions | P0/P2 | PRACTISED |
 | S-12 | HTTPS, TLS, certificates and secret handling | P10 | NOT STARTED |
@@ -532,6 +532,23 @@ and identify where each rule is enforced and tested.
 - These are policy decisions, not proof of implementation. P7 will place the
   security annotations and filter rules and test anonymous, 401, 403, owner and
   admin paths.
+
+### P7.1 study notes
+
+- **Authentication versus authorization:** a valid JWT proves who the caller is;
+  authorization decides whether that caller may perform a particular operation.
+  Missing or invalid credentials produce 401. A valid user who lacks the required
+  authority produces 403.
+- **Role claim to authority:** the JWT contains `role=user` or `role=admin`.
+  `JwtAuthenticationConverter` maps that claim to `ROLE_user` or `ROLE_admin`,
+  which makes `hasRole('user')` and `hasRole('admin')` readable method rules.
+- **Method security:** `@EnableMethodSecurity` activates `@PreAuthorize` checks
+  before a method runs and `@PostAuthorize` checks after it returns. The P7.1
+  probe uses these annotations only in test code because production User/Product
+  CRUD controllers are scheduled for P8/P9.
+- **Ownership:** the authenticated identity comes from the JWT subject, not from
+  a client-selected role or owner field. The probe permits an owner and an admin,
+  and rejects another authenticated user.
 
 ## S-10 — Testing
 

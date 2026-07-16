@@ -1523,3 +1523,44 @@ host Java 26 remains unchanged.
 ### Remaining work
 
 - P7 adds role and ownership authorization with the approved 403 behavior.
+
+## 2026-07-16 — P7.1 — Role and method authorization foundation
+
+- Branch: `feature/authorization`
+- Proposed commit message: `feat(security): add role-based authorization foundation`
+- Requirement IDs: REQ-A02, REQ-A03, REQ-F04, REQ-Q03, REQ-O02
+- Study modules: S-09, S-10
+- Audit items: AUD-05, AUD-06, AUD-15, AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and boundary
+
+Map the JWT `role` claim to Spring Security authorities, enable method security,
+and prove the approved public-read, role and ownership decisions. The test-only
+authorization probe deliberately avoids inventing production CRUD endpoints;
+P8/P9 will put the rules on the real User/Product controllers.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `SecurityConfiguration.java` | Enables method security and maps `role` to `ROLE_<role>` authorities | Make the approved role claims usable by request/method authorization |
+| `AuthorizationIntegrationTests.java` | Adds five MockMvc tests and a test-only probe controller | Prove 401, 403, anonymous product reads, role checks and ownership without a fake production API |
+| `PLAN.md`, `docs/STUDY_GUIDE.md`, `docs/AUDIT_PREP.md` | Record P7.1 scope, concepts and partial audit evidence | Keep phase status and audit claims aligned with the implemented boundary |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `AuthorizationIntegrationTests` | Exercise anonymous read, missing token, role and ownership decisions | Exit 0; `BUILD SUCCESS`; 5 tests passed; Maven time 6.217 seconds |
+| Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full suite with the P7.1 security configuration | Exit 0; `BUILD SUCCESS`; 49 tests, 0 failures/errors/skips; Maven time 9.483 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure before handoff | Exit 0; MongoDB container and network removed |
+
+P7.1 remains local-only until this increment is committed, pushed and checked by
+Gitea. It does not claim that production User/Product authorization is complete.
+
+### Remaining work
+
+- Obtain approval to commit and push this locally verified increment.
+- P8 applies self/admin rules to the production User CRUD vertical slice.
+- P9 applies public Product reads and owner/admin write rules to production CRUD.

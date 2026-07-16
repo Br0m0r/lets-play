@@ -1327,7 +1327,7 @@ pinned CI environment.
 - Requirement IDs: REQ-A01, REQ-A02, REQ-A03, REQ-O02, REQ-Q03
 - Study modules: S-08, S-09, S-10, S-11
 - Audit items: AUD-04, AUD-05, AUD-06, AUD-15, AUD-16
-- Status: APPROVED DESIGN
+- Status: CI VERIFIED
 
 ### Starting point
 
@@ -1358,11 +1358,61 @@ the new branch was created.
 
 ### Smallest next increment: P6.1
 
-P6.1 will add only the login request/response contract, credential lookup and
-`PasswordEncoder.matches` verification with safe generic 401 handling. Token
-signing, filters and protected-route authorization remain P6.2/P6.3.
+P6.1 will add only the login request contract, credential lookup and
+`PasswordEncoder.matches` verification with a safe generic failure. Token
+signing, HTTP 401 mapping, filters and protected-route authorization remain
+P6.2/P6.3.
 
 ### Remaining work
 
-- Review and commit this decision record after approval.
-- Implement P6.1 only after the increment scope is approved.
+- P6.0 commit `eb3eeb5` passed feature-branch Gitea run 2049.
+- P6.1 is the next service-only increment; its code and tests are recorded below.
+
+## 2026-07-16 — P6.1 — Credential verification foundation
+
+- Branch: `feature/token-authentication`
+- Proposed commit message: `feat(auth): verify login credentials`
+- Requirement IDs: REQ-A01, REQ-S01, REQ-S03, REQ-O02
+- Study modules: S-06, S-08, S-10
+- Audit items: AUD-04, AUD-10, AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and boundary
+
+Add the smallest authentication foundation: validate a login request, normalize
+its email, look up the stored user, verify the candidate password with the shared
+`PasswordEncoder`, and return only non-sensitive identity data. Unknown email and
+wrong password use one fixed `InvalidCredentialsException`.
+
+This increment does not expose `/auth/login`, issue JWTs, map HTTP 401, add a
+security filter or protect routes. Token issuance and HTTP security remain P6.2
+and P6.3 work.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `LoginRequest.java` | Adds validated, redacted authentication input DTO | Keep credential input separate from persistence and logs |
+| `AuthenticatedUser.java` | Defines non-sensitive identity result | Give later token code only ID and role, not the document/hash |
+| `InvalidCredentialsException.java` | Defines one fixed credential failure | Prevent account-existence and database-detail disclosure |
+| `UserAuthenticationService.java` | Normalizes, looks up and matches credentials | Centralize the credential-verification boundary |
+| `UserAuthenticationServiceTests.java` | Tests normalization, identity result and safe failures | Prove service behavior without a database |
+| `UserAuthenticationServiceIntegrationTests.java` | Verifies registered credentials through real MongoDB | Prove the shared registration and authentication path together |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused authentication tests | Run unit and real-Mongo P6.1 tests | Exit 0; `BUILD SUCCESS`; 4 tests passed; Maven time 5.602 seconds |
+| Login DTO validation/redaction | Reject malformed credentials and keep the password out of `toString()` | Passed in `ApiDtoValidationTests`; the full suite reported 8 validation tests |
+| Final complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full current suite after the DTO assertions | Exit 0; `BUILD SUCCESS`; 35 tests, 0 failures/errors/skips; Maven time 6.883 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable test infrastructure | Exit 0; MongoDB container and network removed |
+
+The existing non-failing Mockito dynamic-agent warning on host Java 26 remains
+unchanged. No HTTP authentication or token audit item is claimed complete yet.
+
+### Remaining work
+
+- Review this increment and approve its commit/push.
+- P6.2 adds JWT signing and the public login response; P6.3 adds filters,
+  protected-route behavior and the approved 401/403 tests.

@@ -453,6 +453,22 @@ Readiness check: explain why passwords are never decrypted during login.
   later revocation design is added. “Logout” in this phase means the client
   discards its token; it is not server-side invalidation.
 
+### P6.1 study notes
+
+- **Credential boundary:** `LoginRequest` is a validation DTO with a redacted
+  `toString`; it is not a persistence document and cannot expose a password in
+  ordinary debug output.
+- **Lookup and match:** `UserAuthenticationService` lowercases the email with
+  `Locale.ROOT`, finds the document through the repository and calls
+  `PasswordEncoder.matches`. It returns only `AuthenticatedUser` identity data
+  (`id` and `role`), never the document or password hash.
+- **Safe failure:** an unknown email and a wrong password both raise the same
+  fixed `InvalidCredentialsException` without a cause or email. The later HTTP
+  controller will map that exception to the approved generic 401 response.
+- **Boundary:** P6.1 deliberately does not issue JWTs, open `/auth/login`, add a
+  security filter or protect routes. Those changes belong to the next increments
+  and must not be inferred from a service-only credential test.
+
 ## S-09 — Authorization
 
 Study: authentication versus authorization; roles and authorities; request-level

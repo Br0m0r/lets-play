@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import com.mfoteino.letsplay.product.api.ProductCreateRequest;
 import com.mfoteino.letsplay.product.api.ProductUpdateRequest;
+import com.mfoteino.letsplay.auth.api.LoginRequest;
 import com.mfoteino.letsplay.user.api.UserCreateRequest;
 import com.mfoteino.letsplay.user.api.UserUpdateRequest;
 
@@ -39,6 +40,7 @@ class ApiDtoValidationTests {
 	void acceptsValidUserRequests() {
 		assertThat(validator.validate(new UserCreateRequest("Alex", "alex@example.com", "password123"))).isEmpty();
 		assertThat(validator.validate(new UserUpdateRequest("Alex", "alex@example.com"))).isEmpty();
+		assertThat(validator.validate(new LoginRequest("alex@example.com", "password123"))).isEmpty();
 	}
 
 	@Test
@@ -60,6 +62,14 @@ class ApiDtoValidationTests {
 		var request = new UserUpdateRequest("Alex", null);
 
 		assertThat(invalidProperties(request)).containsExactly("email");
+	}
+
+	@Test
+	void rejectsInvalidLoginRequest() {
+		var request = new LoginRequest("not-an-email", "short");
+
+		assertThat(invalidProperties(request)).containsExactlyInAnyOrder("email", "password");
+		assertThat(request.toString()).isEqualTo("LoginRequest[redacted]");
 	}
 
 	@Test

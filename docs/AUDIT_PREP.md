@@ -30,7 +30,7 @@ features are verified; do not mark planned behavior as complete.
 | AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | PARTIAL | `UserDocument`; `ProductDocument`; request DTO records; `UserController` | Data/validation and production registration-controller annotations are CI verified through run 2031; remaining CRUD mappings are pending |
 | AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | CI VERIFIED | Constructors in `MongoConnectionIntegrationTests`, `UserRegistrationService` and `UserController` | Gitea run 2031 verifies constructor injection through the production registration controller and service |
 | AUD-15 | Verify security annotations and their behavior | REQ-Q03 | P7 | NOT IMPLEMENTED | — | — |
-| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P5.1 run 2015 passed for `b7079c9`; P5.2 run 2028 passed for `3f1b3fd`; P5.3 run 2031 passed for exact commit `d8fe9f1` |
+| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P5.1 run 2015 passed for `b7079c9`; P5.2 run 2028 passed for `3f1b3fd`; P5.3 run 2031 passed for `d8fe9f1`; P6.0 run 2049 passed for `eb3eeb5` |
 
 ## Authorization matrix
 

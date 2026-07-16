@@ -23,7 +23,7 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 ## Current state
 
 - Active phase: **P6 — Token authentication**
-- Active increment: **P6.1 — Login contract and credential verification**
+- Active increment: **P6.1 — Credential verification foundation**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -217,7 +217,8 @@ completed; earlier phases may prepare supporting code.
 
 - Suggested branch: `feature/token-authentication`.
 - D-05 and D-06 are approved before implementation.
-- P6.1: login contract, credential verification and safe invalid-credential 401.
+- P6.1: login DTO contract, credential verification and one safe
+  invalid-credentials failure; HTTP 401 mapping is added with the endpoint later.
 - P6.2: token service and expiry/claims tests.
 - P6.3: authentication filter/provider and protected-request tests.
 - Exit gate: valid tokens authenticate; missing, malformed, invalid and expired

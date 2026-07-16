@@ -18,6 +18,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import com.mfoteino.letsplay.user.DuplicateEmailException;
+import com.mfoteino.letsplay.user.UserNotFoundException;
 import com.mfoteino.letsplay.auth.InvalidCredentialsException;
 
 @RestControllerAdvice
@@ -62,6 +63,15 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		problem.setTitle("Authentication failed");
 
 		return handleExceptionInternal(exception, problem, new HttpHeaders(), HttpStatus.UNAUTHORIZED, request);
+	}
+
+	@ExceptionHandler(UserNotFoundException.class)
+	protected ResponseEntity<Object> handleUserNotFound(UserNotFoundException exception, WebRequest request) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "User was not found");
+		problem.setType(ABOUT_BLANK);
+		problem.setTitle("User not found");
+
+		return handleExceptionInternal(exception, problem, new HttpHeaders(), HttpStatus.NOT_FOUND, request);
 	}
 
 	private Map<String, String> fieldErrors(MethodArgumentNotValidException exception) {

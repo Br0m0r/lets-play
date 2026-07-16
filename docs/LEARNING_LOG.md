@@ -1564,3 +1564,41 @@ production User/Product authorization is complete.
 
 - P8 applies self/admin rules to the production User CRUD vertical slice.
 - P9 applies public Product reads and owner/admin write rules to production CRUD.
+
+## 2026-07-16 — P8.1 — Secured User reads
+
+- Branch: `feature/user-crud`
+- Proposed commit message: `feat(user): add secured User read endpoints`
+- Requirement IDs: REQ-F01, REQ-A02, REQ-A03, REQ-E01, REQ-Q03, REQ-O02
+- Study modules: S-04, S-07, S-09, S-10
+- Audit items: AUD-02, AUD-05, AUD-07, AUD-08, AUD-13, AUD-15, AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and boundary
+
+Add the first production User CRUD slice: admin-only listing and self/admin
+single-user reads. Authorization is enforced before the service lookup, response
+DTOs exclude password data, and missing IDs return a safe 404 Problem Detail.
+User updates and deletion remain later P8 work; D-08 remains open.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `UserService.java` | Adds repository-backed list and ID lookup methods | Keep User read business logic out of the controller |
+| `UserController.java` | Adds secured `GET /users` and `GET /users/{id}` mappings | Expose the approved self/admin read contract |
+| `UserNotFoundException.java`; `ApiExceptionHandler.java` | Maps missing Users to 404 Problem Details | Model expected missing-resource failures as 4XX |
+| `UserReadAuthorizationIntegrationTests.java` | Tests 401, 403, 200 and 404 behavior through MockMvc and MongoDB | Prove production route and method authorization without password leakage |
+| `README.md`, `PLAN.md`, study/audit docs | Document endpoints, concepts and evidence boundary | Keep auditor instructions and traceability current |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `UserReadAuthorizationIntegrationTests` | Exercise anonymous, role, ownership and missing-user paths | Exit 0; `BUILD SUCCESS`; 4 tests passed; Maven time 5.245 seconds |
+| Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full suite with production User read mappings | Exit 0; `BUILD SUCCESS`; 53 tests, 0 failures/errors/skips; Maven time 9.387 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+
+P8.1 is locally verified and awaits commit/push approval. Gitea CI evidence will
+be recorded after the pushed commit. User update/delete and Product CRUD remain
+outside this increment.

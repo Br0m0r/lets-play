@@ -22,8 +22,8 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 
 ## Current state
 
-- Active phase: **P7 — Authorization policy**
-- Active increment: **P7.1 — Role and method authorization foundation**
+- Active phase: **P8 — User CRUD vertical slice**
+- Active increment: **P8.1 — Secured User reads**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -252,6 +252,9 @@ completed; earlier phases may prepare supporting code.
 - Suggested branch: `feature/user-crud`.
 - Implement controller -> service -> repository behavior with approved self/admin
   rules, DTOs and error handling.
+- P8.1 adds `GET /users` for admins and `GET /users/{id}` for the subject or an
+  admin, including safe 404 handling. User update/delete remain later P8 work.
+- P8.1 commit and CI evidence are pending review.
 - Decide deletion consequences through D-08 before delete behavior is added.
 - Exit gate: create/read/update/delete success and failure scenarios pass; password
   data is absent from every response.

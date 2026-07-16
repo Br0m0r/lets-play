@@ -1,15 +1,20 @@
 package com.mfoteino.letsplay.user.api;
 
 import java.net.URI;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mfoteino.letsplay.user.UserRegistrationService;
+import com.mfoteino.letsplay.user.UserService;
 
 import jakarta.validation.Valid;
 
@@ -18,10 +23,12 @@ import jakarta.validation.Valid;
 public class UserController {
 
 	private final UserRegistrationService registrationService;
+	private final UserService userService;
 
 	@Autowired
-	public UserController(UserRegistrationService registrationService) {
+	public UserController(UserRegistrationService registrationService, UserService userService) {
 		this.registrationService = registrationService;
+		this.userService = userService;
 	}
 
 	@PostMapping
@@ -30,6 +37,18 @@ public class UserController {
 		URI location = URI.create("/users/" + response.id());
 
 		return ResponseEntity.created(location).body(response);
+	}
+
+	@GetMapping
+	@PreAuthorize("hasRole('admin')")
+	public List<UserResponse> list() {
+		return userService.findAll();
+	}
+
+	@GetMapping("/{id}")
+	@PreAuthorize("hasRole('admin') or #id == authentication.name")
+	public UserResponse get(@PathVariable String id) {
+		return userService.findById(id);
 	}
 
 }

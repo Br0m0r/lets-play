@@ -16,12 +16,12 @@ features are verified; do not mark planned behavior as complete.
 | Audit ID | Auditor action/claim | Requirement | Planned phase | Status | Code evidence | Test/manual evidence |
 |---|---|---|---|---|---|---|
 | AUD-01 | Clone/start application and receive a response | REQ-O01 | P1/P11 | PARTIAL | `README.md`; `pom.xml`; `LetsPlayApplication`; `UserController` | Packaged P5.3 JAR listened on port 8080 and a real HTTP client received the verified 201 registration contract; clean-clone and final HTTPS audit procedures remain pending |
-| AUD-02 | Exercise all User CRUD operations | REQ-F01 | P8 | PARTIAL | `UserController`; `UserRegistrationService`; `UserRepository` | Production create operation is locally verified through HTTP and real MongoDB; list/get/update/delete remain unimplemented |
+| AUD-02 | Exercise all User CRUD operations | REQ-F01 | P8 | PARTIAL | `UserController`; `UserService`; `UserRegistrationService`; `UserRepository` | Production create/list/get operations are locally verified through HTTP and real MongoDB; update/delete remain unimplemented |
 | AUD-03 | Exercise all Product CRUD operations | REQ-F02 | P9 | NOT IMPLEMENTED | — | — |
 | AUD-04 | Authenticate with a token | REQ-A01 | P6 | CI VERIFIED | `AuthController`; `JwtTokenService`; `SecurityConfiguration`; `JwtTokenConfiguration` | MockMvc integration tests prove login issuance, generic invalid-credential 401, missing/malformed/expired-token rejection, anonymous registration and valid bearer access; Gitea run 2055 passed for exact commit `58b6923` |
 | AUD-05 | Observe admin/user/ownership restrictions | REQ-A02/A03 | P7–P9 | PARTIAL | `SecurityConfiguration`; `AuthorizationIntegrationTests` test-only authorization probe | Local MockMvc tests prove role-to-authority mapping, 401/403 behavior and owner/admin decisions; production User/Product controller enforcement remains P8/P9 |
 | AUD-06 | Access Product GET anonymously | REQ-F04 | P7/P9 | PARTIAL | `SecurityConfiguration`; `AuthorizationIntegrationTests` test-only `/products` probe | Local MockMvc test proves the anonymous GET rule; the production Product endpoint remains P9 |
-| AUD-07 | Update/delete/read a missing resource safely | REQ-E01/E02 | P8/P9 | NOT IMPLEMENTED | — | — |
+| AUD-07 | Update/delete/read a missing resource safely | REQ-E01/E02 | P8/P9 | PARTIAL | `UserService`; `ApiExceptionHandler` | Missing User GET returns a fixed 404 Problem Detail locally; update/delete and Product missing-resource paths remain pending |
 | AUD-08 | Submit invalid/malformed input and receive suitable 4XX | REQ-S02/E01 | P4 onward | CI VERIFIED | `UserController`; `ApiExceptionHandler`; validated request DTOs | Production-controller tests receive safe RFC 9457 400 responses for invalid fields and malformed JSON and a fixed 409 for duplicate normalized email; Gitea run 2031 passed for exact commit `d8fe9f1` |
 | AUD-09 | Confirm stored passwords are encoded | REQ-S01 | P5 | CI VERIFIED | `PasswordEncodingConfiguration`; `UserRegistrationService`; `UserRegistrationControllerIntegrationTests` | Real HTTP-to-MongoDB integration stores `{bcrypt}` data unequal to plaintext and `PasswordEncoder.matches` succeeds; Gitea run 2031 passed for exact commit `d8fe9f1` |
 | AUD-10 | Confirm password/hash is absent from responses/logs | REQ-S03 | P4/P5 | CI VERIFIED | `UserResponse`; `UserResponseMapper`; redacted request; production controller integration test | Production HTTP integration and packaged-network checks prove registration responses/logs contain neither plaintext nor stored hash; Gitea run 2031 passed for exact commit `d8fe9f1` |
@@ -87,7 +87,7 @@ revocation store.
 | `@RestControllerAdvice` | Apply safe Problem Details handling across REST controllers | `ApiExceptionHandler` | Production-controller MockMvc invalid, malformed and duplicate-body tests | LOCALLY VERIFIED |
 | `@RestController` | Serialize REST results from a production resource controller | `UserController` | MockMvc and packaged-JAR HTTP tests | LOCALLY VERIFIED |
 | `@RequestMapping` | Set the User resource base path | `UserController` | Tests call `POST /users` | LOCALLY VERIFIED |
-| `@GetMapping` | Read operation | TBD | HTTP test | NOT IMPLEMENTED |
+| `@GetMapping` | Read operation | `UserController.list`; `UserController.get` | MockMvc tests cover admin list and self/admin single reads | LOCALLY VERIFIED |
 | `@PostMapping` | Create a User through POST | `UserController.register` | Successful/invalid/duplicate HTTP tests | LOCALLY VERIFIED |
 | `@PutMapping` | Approved update semantics | TBD | HTTP test | NOT IMPLEMENTED |
 | `@DeleteMapping` | Delete operation | TBD | HTTP test | NOT IMPLEMENTED |
@@ -95,7 +95,7 @@ revocation store.
 | `@EnableWebSecurity` | Web security configuration | `SecurityConfiguration` | Security integration tests | CI VERIFIED |
 | `@EnableMethodSecurity` | Method rules enabled | `SecurityConfiguration` | Authorization probe tests | CI VERIFIED |
 | `@PermitAll` | Meaningful anonymous method | TBD | Anonymous test | NOT IMPLEMENTED |
-| `@PreAuthorize` | Rule checked before method execution | `AuthorizationIntegrationTests` probe | Role test: user 200, user-to-admin 403; Gitea run 2058 | CI VERIFIED |
+| `@PreAuthorize` | Rule checked before method execution | `AuthorizationIntegrationTests` probe; `UserController.list/get` | Gitea run 2058 proves the annotation mechanism; P8.1 local tests prove production list/self/admin rules | LOCALLY VERIFIED |
 | `@PostAuthorize` | Safe single-result rule checked before return | `AuthorizationIntegrationTests` probe | Owner/admin 200, other user 403; Gitea run 2058 | CI VERIFIED |
 | Validation annotations | DTO constraints | User/Product create and update request records | Gitea run 2009 verifies blank, malformed, missing and non-positive values are rejected | CI VERIFIED |
 | `@Valid` | Trigger request DTO validation at the MVC boundary | `UserController.register` | Production-controller MockMvc invalid-body test | LOCALLY VERIFIED |
@@ -110,13 +110,18 @@ expected status/body, actual result and date verified.
 | Successful registration | 201 + `Location` + safe response | P5/P6 | CI VERIFIED |
 | Duplicate registration | 409 Problem Detail | P5 | CI VERIFIED |
 | Invalid registration | 400 Problem Detail | P4/P5 | CI VERIFIED |
-| Successful login | 200 + token response | P6 | NOT IMPLEMENTED |
+| Successful login | 200 + token response | P6 | CI VERIFIED |
 | Incorrect password | 401 | P6 | NOT IMPLEMENTED |
-| Missing token on protected route | 401 | P6/P7 | NOT IMPLEMENTED |
+| Missing token on protected route | 401 | P6/P7 | CI VERIFIED |
 | Malformed/invalid token | 401 | P6 | NOT IMPLEMENTED |
 | Expired token | 401 | P6 | NOT IMPLEMENTED |
-| User attempts admin-only action | 403 | P7/P8 | NOT IMPLEMENTED |
-| Anonymous Product GET | 200 | P7/P9 | NOT IMPLEMENTED |
+| User attempts admin-only action | 403 | P7/P8 | LOCALLY VERIFIED |
+| Anonymous Product GET | 200 | P7/P9 | CI VERIFIED |
+| Admin lists Users | 200 + User response array | P8 | LOCALLY VERIFIED |
+| User reads self | 200 + User response | P8 | LOCALLY VERIFIED |
+| User reads another User | 403 | P8 | LOCALLY VERIFIED |
+| Admin reads any User | 200 + User response | P8 | LOCALLY VERIFIED |
+| Read missing User | 404 Problem Detail | P8 | LOCALLY VERIFIED |
 | Create Product | 201 | P9 | NOT IMPLEMENTED |
 | Owner updates Product | 200 | P9 | NOT IMPLEMENTED |
 | Non-owner updates Product | 403 or approved concealment policy | P9 | NOT IMPLEMENTED |

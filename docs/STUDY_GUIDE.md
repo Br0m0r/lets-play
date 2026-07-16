@@ -137,6 +137,22 @@ and controller responsibility boundaries.
 
 Readiness check: trace an HTTP request from JSON input to DTO to service and back.
 
+### P8.1 study notes
+
+- **Read boundary:** `UserController` maps `GET /users` and `GET /users/{id}`;
+  `UserService` performs repository lookups and maps documents to `UserResponse`.
+  The controller does not expose `UserDocument` or its password field.
+- **Authorization:** `@PreAuthorize` checks the role or JWT subject before the
+  service runs. Listing requires `admin`; a single-user read allows the matching
+  subject or `admin`. A valid but disallowed caller receives 403, while an absent
+  or invalid token receives 401.
+- **Expected missing data:** `UserNotFoundException` is translated by
+  `@RestControllerAdvice` into a stable 404 RFC 9457 Problem Detail. This is
+  different from authorization: a non-owner is rejected before lookup and does
+  not learn whether another user's record exists.
+- **Boundary:** P8.1 adds reads only. User updates and deletion, including the
+  open D-08 product-ownership consequence, remain later increments.
+
 ## S-05 — MongoDB and Spring Data MongoDB
 
 Study: databases, collections, documents, BSON and `_id`; references versus

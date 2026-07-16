@@ -1,23 +1,26 @@
 # Let's Play API
 
 Let's Play is an educational Spring Boot REST API under incremental development.
-It currently exposes safe public User registration and token login backed by
-MongoDB; the remaining User/Product CRUD, authorization and HTTPS are still
-planned.
+It currently exposes safe public User registration and token login plus the first
+secured User read operations backed by MongoDB; Product CRUD, User updates/deletes
+and HTTPS remain planned.
 
 ## Current status
 
 - Spring Boot 4.1.0 with a Java 21 compilation target.
 - Maven Wrapper-based build; a global Maven installation is not required.
-- A locally verified 44-test suite covering application, MongoDB, DTO, error,
-  password-encoding, registration, login and bearer-authentication behavior.
+- A locally verified 53-test suite covering application, MongoDB, DTO, error,
+  password-encoding, registration, login, bearer authentication and secured User
+  reads.
 - Gitea Actions workflow configured for pushes and pull requests.
 - Environment-based MongoDB configuration with a local Docker Compose service.
 - Public `POST /users` registration with fixed `user` role, encoded passwords,
   safe responses and RFC 9457 validation/duplicate errors.
 - Public `POST /auth/login` returns a short-lived Bearer JWT when `JWT_SECRET` is
-  configured; protected requests require a valid token. Role/ownership policy,
-  other CRUD controllers and HTTPS are not implemented yet.
+  configured; protected requests require a valid token.
+- `GET /users` is admin-only. `GET /users/{id}` is available to that user or an
+  admin; anonymous callers receive 401 and other authenticated users receive 403.
+- Product CRUD, User updates/deletes and HTTPS are not implemented yet.
 
 This bootstrap is for local learning and verification, not production use.
 
@@ -58,7 +61,7 @@ $env:MONGODB_URI = 'mongodb://localhost:27017/lets_play_test'
 .\mvnw.cmd clean verify
 ```
 
-A successful current build reports 44 tests with no failures or errors and ends
+A successful current build reports 53 tests with no failures or errors and ends
 with `BUILD SUCCESS`. The suite includes a connection ping plus real repository
 and registration behavior; the ping alone proves only connectivity. Generated
 output is written under `target/` and is not committed.
@@ -177,11 +180,24 @@ The response contains `accessToken`, `tokenType: Bearer` and `expiresIn: 900`.
 Treat the access token as sensitive: do not print or commit it. Invalid or
 unknown credentials return the same generic `401 Unauthorized` Problem Detail.
 
+Use the returned access token in the `Authorization` header for secured User
+reads. An admin token may list users:
+
+```powershell
+$accessToken = '<paste-the-token-value-here>'
+curl.exe -i 'http://localhost:8080/users' `
+    -H "Authorization: Bearer $accessToken"
+```
+
+A normal user may call `GET /users/{their-id}` only for their own ID. An admin
+may call that path for any ID; another authenticated user receives `403
+Forbidden`. A missing ID returns `404 User not found` as an RFC 9457 Problem
+Detail. Do not commit a real token or place one in shell history.
+
 This endpoint currently uses development HTTP because HTTPS belongs to P10. Do
-not expose it as a production service. Login, other User operations and all
-Other User operations and all Product endpoints are not implemented yet, so
-AUD-01 and full CRUD audit evidence remain partial. Role and ownership checks
-remain planned for P7.
+not expose it as a production service. User update/delete and all Product
+endpoints are not implemented yet, so AUD-01 and full CRUD audit evidence remain
+partial.
 
 ## Configuration and security
 
@@ -198,7 +214,7 @@ CI exposes MongoDB only on the job's internal container network. This is not a
 production deployment design. Never commit a real MongoDB URI containing
 credentials. `JWT_SECRET` is the environment-only signing secret for the
 login/token feature; use a different secret outside local testing and never
-commit it. Authorization policy and HTTPS belong to later phases.
+commit it. Product authorization and HTTPS belong to later phases.
 
 ## Project documentation
 

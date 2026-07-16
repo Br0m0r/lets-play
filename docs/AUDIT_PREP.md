@@ -22,15 +22,15 @@ features are verified; do not mark planned behavior as complete.
 | AUD-05 | Observe admin/user/ownership restrictions | REQ-A02/A03 | P7–P9 | NOT IMPLEMENTED | — | — |
 | AUD-06 | Access Product GET anonymously | REQ-F04 | P7/P9 | NOT IMPLEMENTED | — | — |
 | AUD-07 | Update/delete/read a missing resource safely | REQ-E01/E02 | P8/P9 | NOT IMPLEMENTED | — | — |
-| AUD-08 | Submit invalid/malformed input and receive suitable 4XX | REQ-S02/E01 | P4 onward | LOCALLY VERIFIED | `UserController`; `ApiExceptionHandler`; validated request DTOs | Production-controller MockMvc tests receive safe RFC 9457 400 responses for invalid fields and malformed JSON and a fixed 409 for duplicate normalized email |
-| AUD-09 | Confirm stored passwords are encoded | REQ-S01 | P5 | LOCALLY VERIFIED | `PasswordEncodingConfiguration`; `UserRegistrationService`; `UserRegistrationControllerIntegrationTests` | Real HTTP-to-MongoDB integration stores `{bcrypt}` data unequal to plaintext and `PasswordEncoder.matches` succeeds; P5.2 is CI verified by run 2028 and P5.3 awaits CI |
-| AUD-10 | Confirm password/hash is absent from responses/logs | REQ-S03 | P4/P5 | LOCALLY VERIFIED | `UserResponse`; `UserResponseMapper`; redacted request; production controller integration test | Production HTTP integration and packaged-network checks prove registration responses/logs contain neither plaintext nor stored hash; P5.3 awaits CI |
+| AUD-08 | Submit invalid/malformed input and receive suitable 4XX | REQ-S02/E01 | P4 onward | CI VERIFIED | `UserController`; `ApiExceptionHandler`; validated request DTOs | Production-controller tests receive safe RFC 9457 400 responses for invalid fields and malformed JSON and a fixed 409 for duplicate normalized email; Gitea run 2031 passed for exact commit `d8fe9f1` |
+| AUD-09 | Confirm stored passwords are encoded | REQ-S01 | P5 | CI VERIFIED | `PasswordEncodingConfiguration`; `UserRegistrationService`; `UserRegistrationControllerIntegrationTests` | Real HTTP-to-MongoDB integration stores `{bcrypt}` data unequal to plaintext and `PasswordEncoder.matches` succeeds; Gitea run 2031 passed for exact commit `d8fe9f1` |
+| AUD-10 | Confirm password/hash is absent from responses/logs | REQ-S03 | P4/P5 | CI VERIFIED | `UserResponse`; `UserResponseMapper`; redacted request; production controller integration test | Production HTTP integration and packaged-network checks prove registration responses/logs contain neither plaintext nor stored hash; Gitea run 2031 passed for exact commit `d8fe9f1` |
 | AUD-11 | Review MongoDB query/input safety | REQ-S04 | P3/P10 | PARTIAL | `UserRepository`; `ProductRepository`; repository integration tests | Local verification and Gitea run 2005 prove derived queries bind constrained values and `{\"$ne\": null}` remains email text; later service/HTTP input paths and final P10 review remain pending |
 | AUD-12 | Run and call the application over HTTPS | REQ-S05 | P10 | NOT IMPLEMENTED | — | — |
-| AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | PARTIAL | `UserDocument`; `ProductDocument`; request DTO records; `UserController` | Data/validation annotations are CI verified; production `@RestController`, `@RequestMapping`, `@PostMapping` and `@Valid` behavior is locally verified; remaining CRUD mappings are pending |
-| AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | CI VERIFIED | Constructors in `MongoConnectionIntegrationTests`, `UserRegistrationService` and `UserController` | Gitea run 2028 verifies production service injection; P5.3 locally verifies constructor injection of the controller's final service dependency and awaits CI |
+| AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | PARTIAL | `UserDocument`; `ProductDocument`; request DTO records; `UserController` | Data/validation and production registration-controller annotations are CI verified through run 2031; remaining CRUD mappings are pending |
+| AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | CI VERIFIED | Constructors in `MongoConnectionIntegrationTests`, `UserRegistrationService` and `UserController` | Gitea run 2031 verifies constructor injection through the production registration controller and service |
 | AUD-15 | Verify security annotations and their behavior | REQ-Q03 | P7 | NOT IMPLEMENTED | — | — |
-| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P5.1 feature run 2015 passed 21 tests for `b7079c9`; P5.2 feature run 2028 passed 25 tests for `3f1b3fd`; P5.3 awaits an approved commit and push |
+| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P5.1 run 2015 passed for `b7079c9`; P5.2 run 2028 passed for `3f1b3fd`; P5.3 run 2031 passed for exact commit `d8fe9f1` |
 
 ## Authorization matrix
 
@@ -103,9 +103,9 @@ expected status/body, actual result and date verified.
 
 | Scenario | Expected category | Planned phase | Status |
 |---|---|---|---|
-| Successful registration | 201 + `Location` + safe response | P5/P6 | LOCALLY VERIFIED |
-| Duplicate registration | 409 Problem Detail | P5 | LOCALLY VERIFIED |
-| Invalid registration | 400 Problem Detail | P4/P5 | LOCALLY VERIFIED |
+| Successful registration | 201 + `Location` + safe response | P5/P6 | CI VERIFIED |
+| Duplicate registration | 409 Problem Detail | P5 | CI VERIFIED |
+| Invalid registration | 400 Problem Detail | P4/P5 | CI VERIFIED |
 | Successful login | 200 + token response | P6 | NOT IMPLEMENTED |
 | Incorrect password | 401 | P6 | NOT IMPLEMENTED |
 | Missing token on protected route | 401 | P6/P7 | NOT IMPLEMENTED |
@@ -117,7 +117,7 @@ expected status/body, actual result and date verified.
 | Owner updates Product | 200 | P9 | NOT IMPLEMENTED |
 | Non-owner updates Product | 403 or approved concealment policy | P9 | NOT IMPLEMENTED |
 | Read/update/delete missing resource | 404 | P8/P9 | NOT IMPLEMENTED |
-| Password fields absent in responses | no password/hash field | P4/P5/P8 | LOCALLY VERIFIED |
+| Password fields absent in responses | no password/hash field | P4/P5/P8 | CI VERIFIED |
 | HTTPS request | successful trusted/explicit local TLS call | P10 | NOT IMPLEMENTED |
 
 ## Audit explanation template

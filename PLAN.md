@@ -196,6 +196,8 @@ completed; earlier phases may prepare supporting code.
 - P5.3 exposes public `POST /users`, returns 201 with a safe response and
   `Location: /users/{id}`, and maps duplicate normalized email to a fixed RFC
   9457 409 response. Invalid or malformed bodies remain fixed 400 responses.
+- P5.3 commit `d8fe9f1` passed feature-branch Gitea run 2031 for the exact
+  pushed SHA.
 - Public registration always creates `user`; it cannot bootstrap an admin. The
   approved initial-admin design is a later, separate, opt-in environment-based
   bootstrap that is disabled by default, uses the same encoder, exposes no
@@ -205,6 +207,9 @@ completed; earlier phases may prepare supporting code.
 - Do not create an endpoint that can store a plaintext password, even temporarily.
 - Exit gate: tests prove stored passwords are encoded and responses/logs never
   contain plaintext or encoded passwords.
+- Feature-branch exit-gate status: satisfied. The documentation evidence update,
+  pull-request workflow and merged-`main` workflow remain before the P5 phase
+  transition.
 
 ### P6 — Token authentication
 

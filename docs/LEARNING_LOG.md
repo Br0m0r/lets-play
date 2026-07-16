@@ -1242,7 +1242,7 @@ refuses silent promotion. The remaining authorization matrix is still open.
 - Study modules: S-02, S-03, S-04, S-06, S-07, S-08, S-10, S-11
 - Audit items: AUD-01, AUD-02, AUD-08, AUD-09, AUD-10, AUD-13, AUD-14,
   AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and non-goals
 
@@ -1308,13 +1308,14 @@ free.
 | Complete Maven `clean verify` with deprecation details | Run the full current suite | Exit 0; `BUILD SUCCESS`; 30 tests, 0 failures/errors/skips; Maven time 6.017 seconds; no new deprecation warning |
 | Packaged-JAR real-network check | Prove a listener and actual 201 HTTP contract | Passed on port 8080; Location matched the new ID, email was normalized, attempted `admin` became `user`, and response/log checks found no credential data |
 | Process and Compose cleanup | Leave no verification service running | Packaged JAR processes stopped, port 8080 verified free, and MongoDB container/network removed |
+| Gitea feature workflow run 2031 | Repeat verification for exact pushed commit `d8fe9f1` | Completed successfully for SHA `d8fe9f121b127585afbb64d9e6298a433b826266` |
 
 The existing non-failing Mockito dynamic-agent warning on host Java 26 remains
-unchanged. P5.3 is not CI verified until its approved commit is pushed and its
-exact Gitea workflow run passes.
+unchanged. Gitea run 2031 verified the exact P5.3 code and test commit under the
+pinned CI environment.
 
 ### Remaining work
 
-- Review this increment's diff, then commit and push only after approval.
-- Verify the exact pushed commit in Gitea before calling P5.3 complete or deciding
-  whether the P5 phase exit gate is satisfied.
+- Review, commit and push this remote-evidence update only after approval.
+- Open a pull request only after separate approval, verify its workflow, merge
+  only after approval and then verify the merged-`main` workflow before P6.

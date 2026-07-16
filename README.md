@@ -9,9 +9,9 @@ and HTTPS remain planned.
 
 - Spring Boot 4.1.0 with a Java 21 compilation target.
 - Maven Wrapper-based build; a global Maven installation is not required.
-- A locally verified 53-test suite covering application, MongoDB, DTO, error,
+- A locally verified 60-test suite covering application, MongoDB, DTO, error,
   password-encoding, registration, login, bearer authentication and secured User
-  reads.
+  reads and updates.
 - Gitea Actions workflow configured for pushes and pull requests.
 - Environment-based MongoDB configuration with a local Docker Compose service.
 - Public `POST /users` registration with fixed `user` role, encoded passwords,
@@ -20,7 +20,7 @@ and HTTPS remain planned.
   configured; protected requests require a valid token.
 - `GET /users` is admin-only. `GET /users/{id}` is available to that user or an
   admin; anonymous callers receive 401 and other authenticated users receive 403.
-- Product CRUD, User updates/deletes and HTTPS are not implemented yet.
+- Product CRUD, User deletion and HTTPS are not implemented yet.
 
 This bootstrap is for local learning and verification, not production use.
 
@@ -61,7 +61,7 @@ $env:MONGODB_URI = 'mongodb://localhost:27017/lets_play_test'
 .\mvnw.cmd clean verify
 ```
 
-A successful current build reports 53 tests with no failures or errors and ends
+A successful current build reports 60 tests with no failures or errors and ends
 with `BUILD SUCCESS`. The suite includes a connection ping plus real repository
 and registration behavior; the ping alone proves only connectivity. Generated
 output is written under `target/` and is not committed.
@@ -194,8 +194,22 @@ may call that path for any ID; another authenticated user receives `403
 Forbidden`. A missing ID returns `404 User not found` as an RFC 9457 Problem
 Detail. Do not commit a real token or place one in shell history.
 
+Users may replace their own writable fields with `PUT /users/{their-id}`; an
+admin may update any User. The JSON body contains only `name` and `email`:
+
+```powershell
+$updateBody = @{ name = 'Ada Updated'; email = 'ada.updated@example.com' } | ConvertTo-Json
+curl.exe -i -X PUT 'http://localhost:8080/users/<user-id>' `
+    -H "Authorization: Bearer $accessToken" `
+    -H 'Content-Type: application/json' `
+    --data-binary $updateBody
+```
+
+Email comparisons are case-insensitive and duplicate email updates return `409`.
+The update cannot change the stored role or password hash.
+
 This endpoint currently uses development HTTP because HTTPS belongs to P10. Do
-not expose it as a production service. User update/delete and all Product
+not expose it as a production service. User deletion and all Product
 endpoints are not implemented yet, so AUD-01 and full CRUD audit evidence remain
 partial.
 

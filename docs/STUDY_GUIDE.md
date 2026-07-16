@@ -153,6 +153,20 @@ Readiness check: trace an HTTP request from JSON input to DTO to service and bac
 - **Boundary:** P8.1 adds reads only. User updates and deletion, including the
   open D-08 product-ownership consequence, remain later increments.
 
+### P8.2 study notes
+
+- **Full replacement:** `PUT /users/{id}` accepts the complete writable User
+  shape (`name` and `email`). The update DTO intentionally has no role or
+  password field, so a client cannot elevate itself or overwrite credentials.
+- **Safe uniqueness:** email input is normalized with `Locale.ROOT` before the
+  duplicate check and save. The MongoDB unique index remains the final race-safe
+  constraint; both early and save-time conflicts become the same 409 response.
+- **Authorization before mutation:** `@PreAuthorize` runs before `UserService`
+  loads or changes the record. A different authenticated user therefore receives
+  403 without learning whether the target exists.
+- **Boundary:** P8.2 does not implement deletion. D-08 still controls the
+  consequences for owned Products when a User is deleted.
+
 ## S-05 — MongoDB and Spring Data MongoDB
 
 Study: databases, collections, documents, BSON and `_id`; references versus

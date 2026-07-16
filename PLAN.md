@@ -22,8 +22,8 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 
 ## Current state
 
-- Active phase: **P4 — HTTP contracts, DTOs and errors**
-- Active increment: **P4 closeout — record CI evidence and approved deferrals**
+- Active phase: **P5 — Safe user creation**
+- Active increment: **P5.3 — Public registration HTTP endpoint**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -45,7 +45,7 @@ These decisions affect later phases and must not be invented silently.
 | D-02 | Package name, artifact name and local run environment | P1 | APPROVED — `com.mfoteino.letsplay`, `lets-play`, Windows/PowerShell with `mvnw.cmd` |
 | D-03 | Reproducible MongoDB testing strategy supported locally and in Gitea CI | P3 | APPROVED — runner-managed `mongo:8.0.26` service in CI and Docker Compose locally; environment-based URI; no Docker socket mounted into jobs |
 | D-04 | Endpoint contract, PUT/PATCH policy and response shapes | P4 | APPROVED — `/users`, `/products` and `/auth/login`; PUT fully replaces client-writable fields and PATCH is omitted; POST returns 201, GET/PUT 200 and DELETE 204; list responses are arrays; errors use RFC 9457 Problem Details; request DTOs exclude role/ownership and responses exclude password data |
-| D-05 | Authorization and ownership matrix | P6 | OPEN |
+| D-05 | Authorization and ownership matrix | P6 | PARTIALLY APPROVED — `POST /users` is public and always creates role `user`; an initial admin will use a separate opt-in environment-based bootstrap that is disabled by default, uses the same encoder, commits/logs no secret and refuses silent promotion; all other authorization rules remain OPEN |
 | D-06 | Token format, signing strategy, expiry and secret source | P6 | OPEN |
 | D-07 | Local HTTPS profile and certificate-generation procedure | P10 | OPEN |
 | D-08 | User deletion/product ownership behavior | P8 | OPEN |
@@ -178,17 +178,38 @@ completed; earlier phases may prepare supporting code.
   where user creation and duplicate detection are introduced.
 - Exit gate: malformed and invalid input has tested 4XX behavior; response models
   cannot serialize password fields.
-- Exit-gate status: satisfied on `feature/api-contracts`; P4 remains active until
-  the branch is reviewed, merged with approval and verified on `main`.
+- Exit-gate status: complete. PR #8 merged as `4333041`; merged-`main` Gitea run
+  2014 passed.
 
 ### P5 — Safe user creation
 
 - Suggested branch: `feature/secure-registration`.
 - Goal: normalize email, reject duplicates, prevent client-selected privileged
   roles and encode passwords with `PasswordEncoder` before persistence.
+- P5.1 adds only the encoder dependency, Spring bean and behavior test. It does
+  not add a registration service, database write or HTTP endpoint.
+- P5.1 commit `b7079c9` passed feature-branch Gitea run 2015 with all 21 tests.
+- P5.2 lowercases valid emails with `Locale.ROOT` without trimming, assigns the
+  fixed `user` role, encodes before document construction and translates both an
+  early duplicate check and the final unique-index race into one safe exception.
+- P5.2 commit `3f1b3fd` passed feature-branch Gitea run 2028 with all 25 tests.
+- P5.3 exposes public `POST /users`, returns 201 with a safe response and
+  `Location: /users/{id}`, and maps duplicate normalized email to a fixed RFC
+  9457 409 response. Invalid or malformed bodies remain fixed 400 responses.
+- P5.3 commit `d8fe9f1` passed feature-branch Gitea run 2031 for the exact
+  pushed SHA.
+- Public registration always creates `user`; it cannot bootstrap an admin. The
+  approved initial-admin design is a later, separate, opt-in environment-based
+  bootstrap that is disabled by default, uses the same encoder, exposes no
+  committed/logged secret and refuses to silently promote an existing user.
+- The rest of D-05 remains open until P6/P7; when web security is introduced,
+  registration must be explicitly kept public and covered by an anonymous test.
 - Do not create an endpoint that can store a plaintext password, even temporarily.
 - Exit gate: tests prove stored passwords are encoded and responses/logs never
   contain plaintext or encoded passwords.
+- Feature-branch exit-gate status: satisfied. The documentation evidence update,
+  pull-request workflow and merged-`main` workflow remain before the P5 phase
+  transition.
 
 ### P6 — Token authentication
 

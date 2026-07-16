@@ -6,14 +6,18 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+import com.mfoteino.letsplay.user.DuplicateEmailException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
@@ -39,6 +43,15 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		problem.setTitle("Malformed request");
 
 		return handleExceptionInternal(exception, problem, headers, status, request);
+	}
+
+	@ExceptionHandler(DuplicateEmailException.class)
+	protected ResponseEntity<Object> handleDuplicateEmail(DuplicateEmailException exception, WebRequest request) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Email is already registered");
+		problem.setType(ABOUT_BLANK);
+		problem.setTitle("Registration conflict");
+
+		return handleExceptionInternal(exception, problem, new HttpHeaders(), HttpStatus.CONFLICT, request);
 	}
 
 	private Map<String, String> fieldErrors(MethodArgumentNotValidException exception) {

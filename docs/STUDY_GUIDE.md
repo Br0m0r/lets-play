@@ -25,7 +25,7 @@ large generic textbook unrelated to the repository.
 | S-05 | MongoDB and Spring Data MongoDB | P3 | PRACTISED |
 | S-06 | DTOs, mapping and Bean Validation | P4 | PRACTISED |
 | S-07 | Exceptions and global HTTP error handling | P4 | PRACTISED |
-| S-08 | Passwords, authentication and tokens | P5/P6 | NOT STARTED |
+| S-08 | Passwords, authentication and tokens | P5/P6 | PRACTISED |
 | S-09 | Roles, authorities and ownership authorization | P6/P7 | NOT STARTED |
 | S-10 | JUnit, Mockito, MockMvc and integration tests | P1 onward | PRACTISED |
 | S-11 | Git branches, commits, PRs and Gitea Actions | P0/P2 | PRACTISED |
@@ -338,6 +338,101 @@ credential verification; bearer tokens; JWT only if selected; signing, validatio
 expiry, secret sources, stateless logout limitations and safe 401 responses.
 
 Readiness check: explain why passwords are never decrypted during login.
+
+### P5.1 study notes
+
+- **Hashing, not encryption:** password encoding is a one-way transformation.
+  Login later supplies a candidate plaintext password to `matches`; the stored
+  value is never decrypted.
+- **Salt:** bcrypt generates a random salt for each encoding and includes it in
+  the stored result. Therefore the same plaintext produces different valid
+  encodings, frustrating precomputed hash lookups.
+- **Adaptive work:** bcrypt is deliberately expensive and has a configurable work
+  factor so password guessing can be made more costly as hardware improves.
+- **Delegating format:** `PasswordEncoderFactories.createDelegatingPasswordEncoder()`
+  currently encodes with bcrypt and prefixes the stored result with `{bcrypt}`.
+  The identifier lets later authentication select the matching algorithm and
+  permits controlled format migration.
+- **Bean boundary:** `PasswordEncodingConfiguration` makes one `PasswordEncoder`
+  available for later services through constructor injection. Adding the small
+  crypto module does not create a security filter, login page or public endpoint.
+- **Evidence boundary:** `PasswordEncoderTests` proves the bean's format, salt
+  variation and matching behavior. P5.1 does not claim that stored application
+  users are safe because no registration persistence path exists yet.
+- **Official reference:** [Spring Security password storage](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html).
+- **Check answers:** login does not decrypt; random salt explains different
+  encodings; configuring an encoder does not authorize registration.
+- **Show me:** point from the `@Bean` method to the injected test dependency, then
+  trace `encode` and `matches` assertions without printing either credential form.
+
+### P5.2 study notes
+
+- **Service boundary:** `UserRegistrationService` owns the complete safe write
+  sequence: normalize email, reject a known duplicate, encode the password,
+  construct the persistence document, save it and map only to `UserResponse`.
+  Controllers must not reproduce or bypass this sequence.
+- **Canonical email:** valid email input is lowercased with `Locale.ROOT` before
+  both lookup and storage. `Ada@Example.COM` and `ada@example.com` therefore reach
+  the same stored key. Surrounding whitespace is not trimmed; DTO validation
+  remains responsible for rejecting it.
+- **Check-then-write race:** `existsByEmail` provides an early expected failure,
+  but two concurrent calls can both observe no record. MongoDB's unique index is
+  the final constraint, and a save-time `DuplicateKeyException` is translated to
+  the same fixed `DuplicateEmailException`.
+- **No database details:** the application exception has a stable message, does
+  not echo the email and does not retain the database exception as its cause.
+  The next HTTP increment can map it to a fixed 409 Problem Detail.
+- **Role boundary:** the request has no role component and the service always
+  stores `user`. Public input therefore cannot select `admin`; initial-admin
+  bootstrap remains a separate unresolved design.
+- **Encode before construction:** the raw password is supplied only to
+  `PasswordEncoder.encode`. `UserDocument` is constructed with the returned hash,
+  never with plaintext, and the service returns the password-free response DTO.
+- **Constructor injection:** Spring creates the `@Service` and supplies its final
+  repository and encoder dependencies through an `@Autowired` constructor. This
+  is explicit production evidence without mutable field injection.
+- **Check answers:** the unique index closes the concurrency race; registration
+  receives `user`; normalized case variants represent the same account.
+- **Show me:** trace the request password into `encode`, then the hash into the
+  document and the saved document into `UserResponse`; point to both duplicate
+  paths and their shared safe exception.
+
+### P5.3 study notes
+
+- **Request path:** `POST /users` enters `UserController`, where Jackson creates a
+  `UserCreateRequest` from JSON and `@Valid` triggers its constraints. The
+  controller delegates to `UserRegistrationService`; the service normalizes,
+  checks, encodes and saves; the controller returns the safe `UserResponse`.
+- **Controller annotations:** `@RestController` makes return values response
+  bodies, `@RequestMapping("/users")` supplies the resource base path and
+  `@PostMapping` selects POST. The service is supplied through an `@Autowired`
+  constructor, so the dependency is explicit and the final field cannot be
+  replaced after construction.
+- **201 and `Location`:** creation returns 201 rather than a generic 200. The
+  `Location: /users/{id}` header identifies the URI of the newly created resource;
+  the body contains only `id`, `name`, normalized `email` and fixed role `user`.
+- **400 versus 409:** invalid fields or malformed JSON mean the request itself is
+  unusable and return 400. A valid request whose normalized email already exists
+  conflicts with current state and returns a fixed RFC 9457 409 without echoing
+  the email or database details.
+- **Public does not mean privileged:** public registration is intentionally
+  reachable without a token, but its DTO has no role field and the service always
+  creates `user`. Initial admin creation is a separate later bootstrap, disabled
+  by default and configured outside committed source. When Spring Security is
+  introduced, an explicit anonymous-access rule and test must preserve this
+  approved behavior.
+- **MockMvc versus a listening port:** MockMvc proves the production MVC mapping,
+  JSON conversion, validation, advice and real MongoDB write without opening a
+  socket. The separate packaged-JAR check proved Tomcat actually listened on
+  port 8080 and a real HTTP client received the expected 201 contract. Both are
+  useful because neither one alone proves every layer.
+- **Check answers:** a bean is an object created and managed by Spring; `@Valid`
+  activates DTO validation at this boundary; a ping proves database connectivity
+  but not this HTTP-to-persistence flow; a client-supplied `admin` property cannot
+  change the fixed service role.
+- **Show me:** trace one valid request from `UserController` to the unique index,
+  then trace an invalid and a duplicate request through `ApiExceptionHandler`;
+  point to the response DTO and captured-log assertions that exclude credentials.
 
 ## S-09 — Authorization
 

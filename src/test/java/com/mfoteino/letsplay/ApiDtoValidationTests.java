@@ -49,6 +49,13 @@ class ApiDtoValidationTests {
 	}
 
 	@Test
+	void rejectsUserEmailWithSurroundingWhitespace() {
+		var request = new UserCreateRequest("Ada Lovelace", " ada@example.com ", "valid-test-password");
+
+		assertThat(invalidProperties(request)).containsExactly("email");
+	}
+
+	@Test
 	void rejectsIncompleteUserUpdateRequest() {
 		var request = new UserUpdateRequest("Alex", null);
 

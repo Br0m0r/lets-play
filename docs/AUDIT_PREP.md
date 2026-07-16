@@ -15,30 +15,31 @@ features are verified; do not mark planned behavior as complete.
 
 | Audit ID | Auditor action/claim | Requirement | Planned phase | Status | Code evidence | Test/manual evidence |
 |---|---|---|---|---|---|---|
-| AUD-01 | Clone/start application and receive a response | REQ-O01 | P1/P11 | PARTIAL | `README.md`; `pom.xml`; `LetsPlayApplication`; `LetsPlayApplicationTests` | README build/start procedure executed locally: `clean verify` passed (1 test, 0 failures/errors), packaged JAR started Tomcat on port 8080, and the process/port were cleanly released; application response not yet implemented |
-| AUD-02 | Exercise all User CRUD operations | REQ-F01 | P8 | NOT IMPLEMENTED | — | — |
+| AUD-01 | Clone/start application and receive a response | REQ-O01 | P1/P11 | PARTIAL | `README.md`; `pom.xml`; `LetsPlayApplication`; `UserController` | Packaged P5.3 JAR listened on port 8080 and a real HTTP client received the verified 201 registration contract; clean-clone and final HTTPS audit procedures remain pending |
+| AUD-02 | Exercise all User CRUD operations | REQ-F01 | P8 | PARTIAL | `UserController`; `UserRegistrationService`; `UserRepository` | Production create operation is locally verified through HTTP and real MongoDB; list/get/update/delete remain unimplemented |
 | AUD-03 | Exercise all Product CRUD operations | REQ-F02 | P9 | NOT IMPLEMENTED | — | — |
 | AUD-04 | Authenticate with a token | REQ-A01 | P6 | NOT IMPLEMENTED | — | — |
 | AUD-05 | Observe admin/user/ownership restrictions | REQ-A02/A03 | P7–P9 | NOT IMPLEMENTED | — | — |
 | AUD-06 | Access Product GET anonymously | REQ-F04 | P7/P9 | NOT IMPLEMENTED | — | — |
 | AUD-07 | Update/delete/read a missing resource safely | REQ-E01/E02 | P8/P9 | NOT IMPLEMENTED | — | — |
-| AUD-08 | Submit invalid/malformed input and receive suitable 4XX | REQ-S02/E01 | P4 onward | PARTIAL | `ApiExceptionHandler`; validated request DTOs | Full-context MockMvc tests receive safe RFC 9457 400 responses for invalid fields and malformed JSON through a test-only controller; Gitea run 2011 passed the complete 20-test suite for `825ac2b`; production CRUD endpoints remain pending |
-| AUD-09 | Confirm stored passwords are encoded | REQ-S01 | P5 | NOT IMPLEMENTED | — | — |
-| AUD-10 | Confirm password/hash is absent from responses/logs | REQ-S03 | P4/P5 | PARTIAL | `UserResponse`; `UserResponseMapper`; redacted `UserCreateRequest`; logging guard | Serialization, mapping and captured-log checks passed in Gitea run 2011; no password response field, hash value or plaintext sentinel was exposed; future production endpoints and final log review remain pending |
+| AUD-08 | Submit invalid/malformed input and receive suitable 4XX | REQ-S02/E01 | P4 onward | CI VERIFIED | `UserController`; `ApiExceptionHandler`; validated request DTOs | Production-controller tests receive safe RFC 9457 400 responses for invalid fields and malformed JSON and a fixed 409 for duplicate normalized email; Gitea run 2031 passed for exact commit `d8fe9f1` |
+| AUD-09 | Confirm stored passwords are encoded | REQ-S01 | P5 | CI VERIFIED | `PasswordEncodingConfiguration`; `UserRegistrationService`; `UserRegistrationControllerIntegrationTests` | Real HTTP-to-MongoDB integration stores `{bcrypt}` data unequal to plaintext and `PasswordEncoder.matches` succeeds; Gitea run 2031 passed for exact commit `d8fe9f1` |
+| AUD-10 | Confirm password/hash is absent from responses/logs | REQ-S03 | P4/P5 | CI VERIFIED | `UserResponse`; `UserResponseMapper`; redacted request; production controller integration test | Production HTTP integration and packaged-network checks prove registration responses/logs contain neither plaintext nor stored hash; Gitea run 2031 passed for exact commit `d8fe9f1` |
 | AUD-11 | Review MongoDB query/input safety | REQ-S04 | P3/P10 | PARTIAL | `UserRepository`; `ProductRepository`; repository integration tests | Local verification and Gitea run 2005 prove derived queries bind constrained values and `{\"$ne\": null}` remains email text; later service/HTTP input paths and final P10 review remain pending |
 | AUD-12 | Run and call the application over HTTPS | REQ-S05 | P10 | NOT IMPLEMENTED | — | — |
-| AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | PARTIAL | `UserDocument`; `ProductDocument`; request DTO records | Data and validation annotations are CI verified through Gitea run 2011; resource-controller annotations remain unimplemented |
-| AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | CI VERIFIED | Constructor in `MongoConnectionIntegrationTests` | Local verification and Gitea run 1997 constructed the test with an injected final `MongoTemplate` and passed its real ping; production injection evidence can be added when an application service exists |
+| AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | PARTIAL | `UserDocument`; `ProductDocument`; request DTO records; `UserController` | Data/validation and production registration-controller annotations are CI verified through run 2031; remaining CRUD mappings are pending |
+| AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | CI VERIFIED | Constructors in `MongoConnectionIntegrationTests`, `UserRegistrationService` and `UserController` | Gitea run 2031 verifies constructor injection through the production registration controller and service |
 | AUD-15 | Verify security annotations and their behavior | REQ-Q03 | P7 | NOT IMPLEMENTED | — | — |
-| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P3 runs through merged-main 2008 passed; P4.1 feature run 2009 passed 16 tests for `650e6b3`; P4.2 feature run 2011 passed 20 tests for `825ac2b` |
+| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P5.1 run 2015 passed for `b7079c9`; P5.2 run 2028 passed for `3f1b3fd`; P5.3 run 2031 passed for exact commit `d8fe9f1` |
 
 ## Authorization matrix
 
-Complete only after decision D-05 is approved.
+D-05 is partially approved. Only the Register row is final; every remaining TBD
+cell requires a later explicit decision.
 
 | Operation | Anonymous | User | Resource owner | Admin |
 |---|---:|---:|---:|---:|
-| Register | TBD | TBD | N/A | TBD |
+| Register | Allow | Allow | N/A | Allow |
 | Login | TBD | TBD | N/A | TBD |
 | List/get Products | Required: allow | Required: allow | Required: allow | Required: allow |
 | Create Product | Deny | TBD | TBD | TBD |
@@ -48,13 +49,14 @@ Complete only after decision D-05 is approved.
 
 ## Endpoint contract
 
-Approved through D-04. Authorization columns remain subject to D-05; only the
-required anonymous Product reads are fixed here. Do not let controller code become
-the accidental source of truth.
+The HTTP contract is approved through D-04. Registration access is additionally
+approved through the partial D-05 decision; other authorization columns remain
+subject to D-05, with only required anonymous Product reads fixed. Do not let
+controller code become the accidental source of truth.
 
 | Method | Path | Purpose | Public? | Role/owner | Success | Important failures |
 |---|---|---|---|---|---|---|
-| POST | `/users` | Register a User | D-05 | D-05 | 201 + `Location` + User response | 400, 409 |
+| POST | `/users` | Register a User | Yes | Creates `user` only | 201 + `Location` + User response | 400, 409 |
 | GET | `/users` | List Users | No | D-05 | 200 + response array | 401, 403 |
 | GET | `/users/{id}` | Read one User | No | D-05 | 200 + User response | 400, 401, 403, 404 |
 | PUT | `/users/{id}` | Fully replace writable User fields | No | D-05 | 200 + User response | 400, 401, 403, 404, 409 |
@@ -78,21 +80,21 @@ failures. D-06 will define the token response rather than inventing it during P4
 | `@Id` | Map Java IDs to MongoDB `_id` | `UserDocument.id`; `ProductDocument.id` | Local and Gitea run 2001 mapping tests assert both `_id` keys | CI VERIFIED |
 | `@Field` | Preserve required storage keys where clearer Java names differ | `UserDocument.passwordHash`; `ProductDocument.ownerId` | Local and Gitea run 2001 assert `password`/`userId` and reject Java-only key names | CI VERIFIED |
 | `@Indexed` | Enforce exact stored-email uniqueness | `UserDocument.email` | Local and Gitea run 2005 verify named unique index and duplicate rejection | CI VERIFIED |
-| `@RestControllerAdvice` | Apply safe Problem Details handling across REST controllers | `ApiExceptionHandler` | Full-context MockMvc invalid/malformed-body tests | LOCALLY VERIFIED |
-| `@RestController` | REST controller | TBD | HTTP test | NOT IMPLEMENTED |
-| `@RequestMapping` | Resource base path | TBD | HTTP test | NOT IMPLEMENTED |
+| `@RestControllerAdvice` | Apply safe Problem Details handling across REST controllers | `ApiExceptionHandler` | Production-controller MockMvc invalid, malformed and duplicate-body tests | LOCALLY VERIFIED |
+| `@RestController` | Serialize REST results from a production resource controller | `UserController` | MockMvc and packaged-JAR HTTP tests | LOCALLY VERIFIED |
+| `@RequestMapping` | Set the User resource base path | `UserController` | Tests call `POST /users` | LOCALLY VERIFIED |
 | `@GetMapping` | Read operation | TBD | HTTP test | NOT IMPLEMENTED |
-| `@PostMapping` | Create/login operation | TBD | HTTP test | NOT IMPLEMENTED |
+| `@PostMapping` | Create a User through POST | `UserController.register` | Successful/invalid/duplicate HTTP tests | LOCALLY VERIFIED |
 | `@PutMapping` | Approved update semantics | TBD | HTTP test | NOT IMPLEMENTED |
 | `@DeleteMapping` | Delete operation | TBD | HTTP test | NOT IMPLEMENTED |
-| `@Autowired` | Explicit constructor injection evidence | `MongoConnectionIntegrationTests` constructor | Local and Gitea run 1997 inject `MongoTemplate` and pass a real ping | CI VERIFIED |
+| `@Autowired` | Explicit constructor injection evidence | `MongoConnectionIntegrationTests`; `UserRegistrationService`; `UserController` constructors | Test injection passed in run 1997; service injection passed in run 2028; controller injection passed locally | CI VERIFIED |
 | `@EnableWebSecurity` | Web security configuration | TBD | Security test | NOT IMPLEMENTED |
 | `@EnableMethodSecurity` | Method rules enabled | TBD | Security test | NOT IMPLEMENTED |
 | `@PermitAll` | Meaningful anonymous method | TBD | Anonymous test | NOT IMPLEMENTED |
 | `@PreAuthorize` | Rule checked before method execution | TBD | Role/owner test | NOT IMPLEMENTED |
 | `@PostAuthorize` | Safe single-result rule checked before return | TBD | Owner/non-owner test | NOT IMPLEMENTED |
 | Validation annotations | DTO constraints | User/Product create and update request records | Gitea run 2009 verifies blank, malformed, missing and non-positive values are rejected | CI VERIFIED |
-| `@Valid` | Trigger request DTO validation at the MVC boundary | Test-only validation controller pending production controllers | Full-context MockMvc invalid-body test | LOCALLY VERIFIED |
+| `@Valid` | Trigger request DTO validation at the MVC boundary | `UserController.register` | Production-controller MockMvc invalid-body test | LOCALLY VERIFIED |
 
 ## Manual scenario register
 
@@ -101,9 +103,9 @@ expected status/body, actual result and date verified.
 
 | Scenario | Expected category | Planned phase | Status |
 |---|---|---|---|
-| Successful registration | 2XX | P5/P6 | NOT IMPLEMENTED |
-| Duplicate registration | 409 or approved alternative | P5 | NOT IMPLEMENTED |
-| Invalid registration | 400 | P4/P5 | NOT IMPLEMENTED |
+| Successful registration | 201 + `Location` + safe response | P5/P6 | CI VERIFIED |
+| Duplicate registration | 409 Problem Detail | P5 | CI VERIFIED |
+| Invalid registration | 400 Problem Detail | P4/P5 | CI VERIFIED |
 | Successful login | 200 + token response | P6 | NOT IMPLEMENTED |
 | Incorrect password | 401 | P6 | NOT IMPLEMENTED |
 | Missing token on protected route | 401 | P6/P7 | NOT IMPLEMENTED |
@@ -115,7 +117,7 @@ expected status/body, actual result and date verified.
 | Owner updates Product | 200 | P9 | NOT IMPLEMENTED |
 | Non-owner updates Product | 403 or approved concealment policy | P9 | NOT IMPLEMENTED |
 | Read/update/delete missing resource | 404 | P8/P9 | NOT IMPLEMENTED |
-| Password fields absent in responses | no password/hash field | P4/P5/P8 | NOT IMPLEMENTED |
+| Password fields absent in responses | no password/hash field | P4/P5/P8 | CI VERIFIED |
 | HTTPS request | successful trusted/explicit local TLS call | P10 | NOT IMPLEMENTED |
 
 ## Audit explanation template

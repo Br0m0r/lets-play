@@ -1082,3 +1082,240 @@ cannot publish a submitted password in CI output.
 - P4's feature-branch exit gate is satisfied. Review and merge the branch only
   after approval, then verify the pull-request and merged-`main` workflows before
   starting P5.
+
+## 2026-07-15 — P5.1 — Password-encoder foundation
+
+- Branch: `feature/secure-registration`
+- Proposed commit message: `feat(security): add password encoding foundation`
+- Requirement IDs: REQ-S01, REQ-S03, REQ-O02
+- Study modules: S-03, S-08, S-10, S-11
+- Audit items: AUD-09, AUD-10, AUD-16
+- Status: CI VERIFIED
+
+### Goal and non-goals
+
+Add the smallest reusable password-encoding component and prove its one-way,
+salted matching behavior. Registration services, email normalization, duplicate
+handling, database writes, HTTP endpoints, roles, authentication and authorization
+remain outside P5.1.
+
+### Before implementation and approved design
+
+- P4 PR #8 merged as `4333041`; merged-`main` Gitea run 2014 passed before the
+  P5 branch was created.
+- The student correctly explained that login will not decrypt a stored password,
+  salt makes equal plaintext passwords produce different encodings and an encoder
+  bean does not expose a registration endpoint.
+- The approved design uses Spring Security's crypto module without the full
+  security starter. This supplies `PasswordEncoder` without prematurely adding a
+  web security policy or generated login behavior.
+- Spring's delegating encoder was selected because it currently writes bcrypt
+  with an algorithm identifier and supports future format migration.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `pom.xml` | Adds `spring-security-crypto` | Supply Spring's password-storage API without enabling servlet security |
+| `PasswordEncodingConfiguration.java` | Exposes the delegating `PasswordEncoder` as a Spring bean | Give later services one injectable encoding/matching component |
+| `PasswordEncoderTests.java` | Exercises the bean through the application context | Prove bcrypt format, salt variation and correct/incorrect matching |
+| Plan/study/log/audit documents | Records P5 scope, concepts and evidence boundaries | Keep phase and audit claims accurate |
+
+### Behavior and security boundary
+
+The bean delegates new encodings to bcrypt and stores the `{bcrypt}` identifier
+with the encoded value. Each `encode` call generates its own salt, so equality of
+encoded strings is not a valid password check; `matches` performs verification.
+The test never prints plaintext or encoded values. Its fixed plaintext is test
+data, not a credential. No application path accepts, saves or returns a password
+in this increment, so stored-password audit evidence remains partial.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| First focused invocation | Run the new test | Did not start Maven because the previously recorded wrapper-cache directory name was stale; no test result was claimed |
+| Corrected focused Maven test | Load the real bean and verify encoding behavior | Exit 0; `BUILD SUCCESS`; 1 test passed; Maven time 5.366 seconds |
+| Encoder assertions | Prove bcrypt ID, no plaintext equality/content, random salt and `matches` behavior | Passed for two encodings, correct plaintext and an incorrect password |
+| Complete Maven `clean verify` | Run all application, API, persistence and encoder tests | Exit 0; `BUILD SUCCESS`; 21 tests, 0 failures/errors/skips; Maven time 5.284 seconds |
+| Spring Security dependency tree | Confirm the narrow dependency boundary | Exit 0; only `spring-security-crypto:7.1.0` resolved; no servlet security module |
+| `docker compose down` | Remove the disposable MongoDB container and network | Exit 0; container and network removed |
+
+The existing non-failing Mockito dynamic-agent warning on host Java 26 remained
+unchanged. The project still targets Java 21, and CI will verify that target in
+its pinned container after an approved push.
+
+### Remaining work
+
+- P5.2 must decide exact email normalization, duplicate conflict behavior, fixed
+  public role and the safe service write flow before any write path exists.
+- Public registration exposure and initial-admin bootstrap must be approved before
+  a production registration endpoint is added.
+
+## 2026-07-15 — P5.2 — Safe registration service
+
+- Branch: `feature/secure-registration`
+- Proposed commit message: `feat(user): add safe registration service`
+- Requirement IDs: REQ-F01, REQ-E01, REQ-S01, REQ-S03
+- Study modules: S-03, S-05, S-06, S-07, S-08, S-10
+- Audit items: AUD-09, AUD-10, AUD-14, AUD-16
+- Status: CI VERIFIED
+
+### Goal and non-goals
+
+Create the first application write path for a normal user while making it
+impossible for that path to construct a persistence document with plaintext or a
+client-selected role. HTTP controllers, public exposure, 409 response mapping,
+authentication, admin bootstrap and authorization remain outside P5.2.
+
+### Before implementation and approved design
+
+- P5.1 commit `b7079c9` passed Gitea feature run 2015 with all 21 tests.
+- The student approved the recommended service scope after the reasons for the
+  unique index, fixed `user` role and case-insensitive canonical account key were
+  explained.
+- Valid emails are lowercased with `Locale.ROOT`; surrounding whitespace is not
+  trimmed and remains invalid at the DTO boundary.
+- `existsByEmail` provides an early duplicate failure, while the existing unique
+  index remains the final concurrency constraint. Both paths become one safe
+  `DuplicateEmailException` without retaining database details.
+- The approved service returns only `UserResponse` and uses an explicit
+  `@Autowired` constructor with final repository and encoder dependencies.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `DuplicateEmailException.java` | Defines one fixed duplicate-account failure | Keep email and MongoDB exception details out of the application error |
+| `UserRegistrationService.java` | Normalizes, checks, encodes, fixes role, saves and maps | Centralize the only safe User creation sequence |
+| `UserRegistrationServiceTests.java` | Simulates a save-time unique-index race | Prove database duplicate details are translated and discarded |
+| `UserRegistrationServiceIntegrationTests.java` | Writes through the service to real MongoDB | Prove canonical email, fixed role, encoded storage and safe response/logs |
+| `ApiDtoValidationTests.java` | Rejects surrounding email whitespace | Prove the approved reject-rather-than-trim boundary |
+| Plan/study/log/audit documents | Records policy, concepts and observed evidence | Keep phase and audit claims accurate |
+
+### Execution and security boundary
+
+`register` lowercases the email before both the early lookup and save. Only after
+the early check passes does it call `PasswordEncoder.encode`; the resulting hash,
+not the raw request password, is passed to `UserDocument`. The role is a private
+service constant set to `user`. A successful save is mapped to `UserResponse`,
+which has no password component.
+
+If MongoDB rejects the save because another request won the race, the service
+throws a new fixed `DuplicateEmailException`. It deliberately does not attach the
+database exception, whose text can include stored values. No production logging
+was added. The integration test captures existing output and proves it contains
+neither the test plaintext nor the generated hash.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused service tests | Run service unit and real-Mongo integration behavior | Exit 0; `BUILD SUCCESS`; 3 tests passed; Maven time 4.059 seconds |
+| Real registration write | Store canonical identity and encoded credential | Passed; email became `ada@example.com`, role was `user`, hash used `{bcrypt}`, differed from plaintext and matched through the encoder |
+| Response/log boundary | Exclude both credential forms | Passed; serialized `UserResponse` and captured output contained neither plaintext nor stored hash |
+| Normalized duplicate | Treat email case variants as one account | Passed; second registration raised the fixed exception and repository count remained 1 |
+| Save-time duplicate race | Translate the database constraint failure | Passed; fixed message, no cause retained, and the document contained only normalized email, encoded value and `user` role |
+| Deprecation diagnostic compile | Identify the focused-run warning | Found only a deprecated AssertJ exception-capture helper in the new unit test; replaced with JUnit `assertThrows` |
+| Interim complete Maven `clean verify` with deprecation details | Run every application, API, persistence and service test without the new warning | Exit 0; `BUILD SUCCESS`; 24 tests, 0 failures/errors/skips; Maven time 5.193 seconds; no P5.2 deprecation warning |
+| Focused DTO validation test | Prove surrounding email whitespace is rejected | Exit 0; `BUILD SUCCESS`; 7 tests passed; Maven time 2.017 seconds |
+| Final complete Maven `clean verify` with deprecation details | Re-run the complete suite including the whitespace policy | Exit 0; `BUILD SUCCESS`; 25 tests, 0 failures/errors/skips; Maven time 5.320 seconds; no P5.2 deprecation warning |
+| Gitea feature workflow run 2028 | Repeat the suite for exact pushed commit `3f1b3fd` | Passed; all 25 tests passed; Maven time 5.602 seconds |
+| `docker compose down` | Remove the disposable MongoDB container and network | Exit 0; container and network removed |
+
+The unchanged host-Java Mockito dynamic-agent warning remains documented. Gitea
+verified the Java 21 target and MongoDB service for exact commit `3f1b3fd`.
+
+### Follow-up decision
+
+After P5.2, the student approved public registration that always creates `user`.
+Initial admin creation will be a separate later opt-in environment-based bootstrap
+that is disabled by default, uses the same encoder, commits/logs no secret and
+refuses silent promotion. The remaining authorization matrix is still open.
+
+## 2026-07-15 — P5.3 — Public registration HTTP endpoint
+
+- Branch: `feature/secure-registration`
+- Proposed commit message: `feat(user): expose safe registration endpoint`
+- Requirement IDs: REQ-F01, REQ-F03, REQ-E01, REQ-O01, REQ-O02, REQ-S01,
+  REQ-S02, REQ-S03, REQ-Q02, REQ-Q04, REQ-Q05
+- Study modules: S-02, S-03, S-04, S-06, S-07, S-08, S-10, S-11
+- Audit items: AUD-01, AUD-02, AUD-08, AUD-09, AUD-10, AUD-13, AUD-14,
+  AUD-16
+- Status: CI VERIFIED
+
+### Goal and non-goals
+
+Expose the already-safe registration service through the smallest production
+HTTP boundary. Success must return 201, a password-free response and a Location
+header; invalid, malformed and duplicate input must produce safe 4XX responses.
+Login, tokens, other User CRUD, Product CRUD, Spring Security rules, the approved
+initial-admin bootstrap and HTTPS remain outside P5.3.
+
+### Approved design
+
+- `POST /users` is public registration and always creates role `user`. The
+  request DTO contains no role component, and the service remains the final role
+  boundary even if a client sends an extra JSON property.
+- Successful creation returns `201 Created`, `Location: /users/{id}` and the
+  existing safe `UserResponse`.
+- `DuplicateEmailException` maps to a fixed RFC 9457 `409 Conflict` with title
+  `Registration conflict` and detail `Email is already registered`; it exposes
+  neither the submitted email nor MongoDB details.
+- The controller delegates business behavior to the service and uses explicit
+  constructor injection. It does not encode, query or construct persistence
+  documents itself.
+- Registration is reachable now because the project intentionally has no web
+  security module yet. P7 must preserve the approved public behavior explicitly
+  when security filters are added and prove it with an anonymous request test.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `UserController.java` | Adds production `POST /users` mapping and 201 response | Expose only the approved registration service contract |
+| `ApiExceptionHandler.java` | Maps duplicate registration to fixed 409 Problem Detail | Give an expected conflict a safe client status and body |
+| `UserRegistrationControllerIntegrationTests.java` | Exercises production MVC through real MongoDB | Prove HTTP, validation, persistence, fixed role and credential boundaries together |
+| `README.md` | Documents current endpoint and a PowerShell/curl call | Let an auditor start and call implemented behavior without implying unfinished CRUD or HTTPS |
+| Plan/study/log/audit documents | Records decisions, concepts and observed evidence | Keep scope, learning and audit claims synchronized |
+
+### Verified request behavior
+
+The five focused production-controller tests prove successful creation, ignored
+client `admin` input, invalid fields, malformed JSON and case-insensitive duplicate
+conflict. The successful test reads the stored MongoDB document to prove the
+normalized email, fixed role and bcrypt value, then verifies the encoder matches
+the submitted password. Response JSON and captured DEBUG output contain neither
+the raw password nor stored hash.
+
+MockMvc does not open a network socket, so the packaged JAR was also started as a
+controlled local process. A .NET HTTP client called `127.0.0.1:8080/users` and
+verified 201, a matching relative Location, normalized email, role `user`, no
+password field and no credential match in logs. Windows PowerShell's
+`Invoke-WebRequest` threw a `NullReferenceException` while handling an otherwise
+completed 201 response, so it was not used as evidence; the successful HttpClient
+result was used instead. Leftover verification JAR processes were identified by
+their exact command lines before being stopped, and port 8080 was finally verified
+free.
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `UserRegistrationControllerIntegrationTests` | Run the production HTTP-to-MongoDB slice | Exit 0; `BUILD SUCCESS`; 5 tests passed; Maven time 4.313 seconds |
+| Successful registration assertions | Prove 201, Location, normalized identity, fixed role and safe body/storage | Passed through production controller/service/repository with a real MongoDB document and matching bcrypt encoding |
+| Invalid/malformed/duplicate assertions | Return safe 400/409 responses without extra writes or leaked input | Passed; duplicate count remained one and fixed Problem Details were returned |
+| Complete Maven `clean verify` with deprecation details | Run the full current suite | Exit 0; `BUILD SUCCESS`; 30 tests, 0 failures/errors/skips; Maven time 6.017 seconds; no new deprecation warning |
+| Packaged-JAR real-network check | Prove a listener and actual 201 HTTP contract | Passed on port 8080; Location matched the new ID, email was normalized, attempted `admin` became `user`, and response/log checks found no credential data |
+| Process and Compose cleanup | Leave no verification service running | Packaged JAR processes stopped, port 8080 verified free, and MongoDB container/network removed |
+| Gitea feature workflow run 2031 | Repeat verification for exact pushed commit `d8fe9f1` | Completed successfully for SHA `d8fe9f121b127585afbb64d9e6298a433b826266` |
+
+The existing non-failing Mockito dynamic-agent warning on host Java 26 remains
+unchanged. Gitea run 2031 verified the exact P5.3 code and test commit under the
+pinned CI environment.
+
+### Remaining work
+
+- Review, commit and push this remote-evidence update only after approval.
+- Open a pull request only after separate approval, verify its workflow, merge
+  only after approval and then verify the merged-`main` workflow before P6.

@@ -244,6 +244,7 @@ completed; earlier phases may prepare supporting code.
 - P7.1 adds the role-claim-to-authority converter, enables method security and
   verifies the approved 401/403, role and ownership behavior with a test-only
   probe. Real User/Product controller annotations remain P8/P9 work.
+- P7.1 commit `c74ec96` passed Gitea feature-branch run 2058.
 - Exit gate: 401/403/public-access tests pass and annotation evidence is recorded.
 
 ### P8 — User CRUD vertical slice

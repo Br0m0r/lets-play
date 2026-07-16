@@ -29,8 +29,8 @@ features are verified; do not mark planned behavior as complete.
 | AUD-12 | Run and call the application over HTTPS | REQ-S05 | P10 | NOT IMPLEMENTED | — | — |
 | AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | PARTIAL | `UserDocument`; `ProductDocument`; request DTO records; `UserController` | Data/validation and production registration-controller annotations are CI verified through run 2031; remaining CRUD mappings are pending |
 | AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | CI VERIFIED | Constructors in `MongoConnectionIntegrationTests`, `UserRegistrationService` and `UserController` | Gitea run 2031 verifies constructor injection through the production registration controller and service |
-| AUD-15 | Verify security annotations and their behavior | REQ-Q03 | P7 | PARTIAL | `SecurityConfiguration`; `AuthorizationIntegrationTests` | Local tests exercise `@EnableMethodSecurity`, `@PreAuthorize` and `@PostAuthorize` on a test-only probe; production resource annotations remain P8/P9 |
-| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P5.1 run 2015 passed for `b7079c9`; P5.2 run 2028 passed for `3f1b3fd`; P5.3 run 2031 passed for `d8fe9f1`; P6.0 run 2049 passed for `eb3eeb5`; P6.1 run 2050 passed for `f422c4a`, merged-main run 2052 passed; P6.2 run 2053 passed for `752d787`; and P6.3 run 2055 passed for `58b6923` |
+| AUD-15 | Verify security annotations and their behavior | REQ-Q03 | P7 | PARTIAL | `SecurityConfiguration`; `AuthorizationIntegrationTests` | Gitea run 2058 exercises `@EnableMethodSecurity`, `@PreAuthorize` and `@PostAuthorize` on a test-only probe; production resource annotations remain P8/P9 |
+| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P5.1 run 2015 passed for `b7079c9`; P5.2 run 2028 passed for `3f1b3fd`; P5.3 run 2031 passed for `d8fe9f1`; P6.0 run 2049 passed for `eb3eeb5`; P6.1 run 2050 passed for `f422c4a`, merged-main run 2052 passed; P6.2 run 2053 passed for `752d787`; P6.3 run 2055 passed for `58b6923`; and P7.1 run 2058 passed for `c74ec96` |
 
 ## Authorization matrix
 
@@ -92,11 +92,11 @@ revocation store.
 | `@PutMapping` | Approved update semantics | TBD | HTTP test | NOT IMPLEMENTED |
 | `@DeleteMapping` | Delete operation | TBD | HTTP test | NOT IMPLEMENTED |
 | `@Autowired` | Explicit constructor injection evidence | `MongoConnectionIntegrationTests`; `UserRegistrationService`; `UserController` constructors | Test injection passed in run 1997; service injection passed in run 2028; controller injection passed locally | CI VERIFIED |
-| `@EnableWebSecurity` | Web security configuration | `SecurityConfiguration` | Security integration tests | LOCALLY VERIFIED |
-| `@EnableMethodSecurity` | Method rules enabled | `SecurityConfiguration` | Authorization probe tests | LOCALLY VERIFIED |
+| `@EnableWebSecurity` | Web security configuration | `SecurityConfiguration` | Security integration tests | CI VERIFIED |
+| `@EnableMethodSecurity` | Method rules enabled | `SecurityConfiguration` | Authorization probe tests | CI VERIFIED |
 | `@PermitAll` | Meaningful anonymous method | TBD | Anonymous test | NOT IMPLEMENTED |
-| `@PreAuthorize` | Rule checked before method execution | `AuthorizationIntegrationTests` probe | Role test: user 200, user-to-admin 403 | LOCALLY VERIFIED |
-| `@PostAuthorize` | Safe single-result rule checked before return | `AuthorizationIntegrationTests` probe | Owner/admin 200, other user 403 | LOCALLY VERIFIED |
+| `@PreAuthorize` | Rule checked before method execution | `AuthorizationIntegrationTests` probe | Role test: user 200, user-to-admin 403; Gitea run 2058 | CI VERIFIED |
+| `@PostAuthorize` | Safe single-result rule checked before return | `AuthorizationIntegrationTests` probe | Owner/admin 200, other user 403; Gitea run 2058 | CI VERIFIED |
 | Validation annotations | DTO constraints | User/Product create and update request records | Gitea run 2009 verifies blank, malformed, missing and non-positive values are rejected | CI VERIFIED |
 | `@Valid` | Trigger request DTO validation at the MVC boundary | `UserController.register` | Production-controller MockMvc invalid-body test | LOCALLY VERIFIED |
 

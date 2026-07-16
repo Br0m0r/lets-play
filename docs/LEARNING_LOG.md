@@ -1531,7 +1531,7 @@ host Java 26 remains unchanged.
 - Requirement IDs: REQ-A02, REQ-A03, REQ-F04, REQ-Q03, REQ-O02
 - Study modules: S-09, S-10
 - Audit items: AUD-05, AUD-06, AUD-15, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and boundary
 
@@ -1555,12 +1555,12 @@ P8/P9 will put the rules on the real User/Product controllers.
 | Focused `AuthorizationIntegrationTests` | Exercise anonymous read, missing token, role and ownership decisions | Exit 0; `BUILD SUCCESS`; 5 tests passed; Maven time 6.217 seconds |
 | Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full suite with the P7.1 security configuration | Exit 0; `BUILD SUCCESS`; 49 tests, 0 failures/errors/skips; Maven time 9.483 seconds; no new deprecation warning |
 | `docker compose down` | Remove disposable MongoDB test infrastructure before handoff | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2058 | Repeat verification for exact pushed commit `c74ec96` | Passed; exact SHA verified; CI reported `success` |
 
-P7.1 remains local-only until this increment is committed, pushed and checked by
-Gitea. It does not claim that production User/Product authorization is complete.
+P7.1 is CI verified for the authorization foundation. It does not claim that
+production User/Product authorization is complete.
 
 ### Remaining work
 
-- Obtain approval to commit and push this locally verified increment.
 - P8 applies self/admin rules to the production User CRUD vertical slice.
 - P9 applies public Product reads and owner/admin write rules to production CRUD.

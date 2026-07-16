@@ -18,7 +18,7 @@ features are verified; do not mark planned behavior as complete.
 | AUD-01 | Clone/start application and receive a response | REQ-O01 | P1/P11 | PARTIAL | `README.md`; `pom.xml`; `LetsPlayApplication`; `UserController` | Packaged P5.3 JAR listened on port 8080 and a real HTTP client received the verified 201 registration contract; clean-clone and final HTTPS audit procedures remain pending |
 | AUD-02 | Exercise all User CRUD operations | REQ-F01 | P8 | PARTIAL | `UserController`; `UserRegistrationService`; `UserRepository` | Production create operation is locally verified through HTTP and real MongoDB; list/get/update/delete remain unimplemented |
 | AUD-03 | Exercise all Product CRUD operations | REQ-F02 | P9 | NOT IMPLEMENTED | — | — |
-| AUD-04 | Authenticate with a token | REQ-A01 | P6 | LOCALLY VERIFIED | `AuthController`; `JwtTokenService`; `SecurityConfiguration`; `JwtTokenConfiguration` | MockMvc integration tests prove login issuance, generic invalid-credential 401, missing/malformed/expired-token rejection and valid bearer access; feature-branch CI is pending |
+| AUD-04 | Authenticate with a token | REQ-A01 | P6 | CI VERIFIED | `AuthController`; `JwtTokenService`; `SecurityConfiguration`; `JwtTokenConfiguration` | MockMvc integration tests prove login issuance, generic invalid-credential 401, missing/malformed/expired-token rejection, anonymous registration and valid bearer access; Gitea run 2055 passed for exact commit `58b6923` |
 | AUD-05 | Observe admin/user/ownership restrictions | REQ-A02/A03 | P7–P9 | NOT IMPLEMENTED | — | — |
 | AUD-06 | Access Product GET anonymously | REQ-F04 | P7/P9 | NOT IMPLEMENTED | — | — |
 | AUD-07 | Update/delete/read a missing resource safely | REQ-E01/E02 | P8/P9 | NOT IMPLEMENTED | — | — |
@@ -30,7 +30,7 @@ features are verified; do not mark planned behavior as complete.
 | AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | PARTIAL | `UserDocument`; `ProductDocument`; request DTO records; `UserController` | Data/validation and production registration-controller annotations are CI verified through run 2031; remaining CRUD mappings are pending |
 | AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | CI VERIFIED | Constructors in `MongoConnectionIntegrationTests`, `UserRegistrationService` and `UserController` | Gitea run 2031 verifies constructor injection through the production registration controller and service |
 | AUD-15 | Verify security annotations and their behavior | REQ-Q03 | P7 | NOT IMPLEMENTED | — | — |
-| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P5.1 run 2015 passed for `b7079c9`; P5.2 run 2028 passed for `3f1b3fd`; P5.3 run 2031 passed for `d8fe9f1`; P6.0 run 2049 passed for `eb3eeb5`; P6.1 run 2050 passed for `f422c4a`, merged-main run 2052 passed, and P6.2 run 2053 passed for `752d787` |
+| AUD-16 | Confirm Gitea CI checks meaningful increments | REQ-O02 | P2 onward | CI VERIFIED | `.gitea/workflows/verify.yml`; executable `mvnw`; `README.md` CI section | P5.1 run 2015 passed for `b7079c9`; P5.2 run 2028 passed for `3f1b3fd`; P5.3 run 2031 passed for `d8fe9f1`; P6.0 run 2049 passed for `eb3eeb5`; P6.1 run 2050 passed for `f422c4a`, merged-main run 2052 passed; P6.2 run 2053 passed for `752d787`; and P6.3 run 2055 passed for `58b6923` |
 
 ## Authorization matrix
 

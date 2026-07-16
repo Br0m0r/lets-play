@@ -228,6 +228,7 @@ completed; earlier phases may prepare supporting code.
 - P6.3 adds the public `/auth/login` exchange, generic HTTP 401 mapping,
   stateless bearer-token verification and protected-request tests. Role and
   ownership authorization remain P7 work.
+- P6.3 commit `58b6923` passed feature-branch Gitea run 2055.
 - Exit gate: valid tokens authenticate; missing, malformed, invalid and expired
   tokens behave as documented without leaking secrets.
 

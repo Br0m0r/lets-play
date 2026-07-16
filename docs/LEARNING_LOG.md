@@ -1476,7 +1476,7 @@ unchanged. No HTTP token or protected-route audit item is claimed complete yet.
 - Requirement IDs: REQ-A01, REQ-E01, REQ-E02, REQ-S03, REQ-O02
 - Study modules: S-08, S-09, S-10, S-11
 - Audit items: AUD-04, AUD-08, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and boundary
 
@@ -1510,6 +1510,7 @@ debug logging cannot print it.
 | Focused JWT and `AuthControllerSecurityIntegrationTests` | Exercise deterministic token claims, login and bearer filter behavior through MockMvc and MongoDB | Exit 0; `BUILD SUCCESS`; 7 tests passed; Maven time 4.754 seconds |
 | Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full current suite with security enabled only for the secret-configured context | Exit 0; `BUILD SUCCESS`; 44 tests, 0 failures/errors/skips; Maven time 9.224 seconds; no new deprecation warning |
 | `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2055 | Repeat verification for exact pushed commit `58b6923` | Passed; exact SHA verified; CI reported `success` |
 
 The first complete run exposed a startup regression: `@ConditionalOnBean` on the
 controller was evaluated before the conditional token service. Replacing it with
@@ -1521,6 +1522,4 @@ host Java 26 remains unchanged.
 
 ### Remaining work
 
-- Review and approve the P6.3 commit/push.
-- Verify the feature-branch Gitea run and record its result.
 - P7 adds role and ownership authorization with the approved 403 behavior.

@@ -257,7 +257,7 @@ completed; earlier phases may prepare supporting code.
 - P8.1 commit `9fdf53e` passed Gitea feature-branch run 2060.
 - P8.2 adds full-replacement `PUT /users/{id}` for the subject or an admin,
   preserving role/password data and translating duplicate emails to 409.
-- P8.2 commit and CI evidence are pending review.
+- P8.2 commit `6347cd3` passed Gitea feature-branch run 2062.
 - Decide deletion consequences through D-08 before delete behavior is added.
 - Exit gate: create/read/update/delete success and failure scenarios pass; password
   data is absent from every response.

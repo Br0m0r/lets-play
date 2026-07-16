@@ -1610,7 +1610,7 @@ increment.
 - Requirement IDs: REQ-F01, REQ-A02, REQ-A03, REQ-E01, REQ-S02, REQ-S03, REQ-Q03, REQ-O02
 - Study modules: S-04, S-07, S-09, S-10
 - Audit items: AUD-02, AUD-05, AUD-07, AUD-08, AUD-10, AUD-13, AUD-15, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and boundary
 
@@ -1635,7 +1635,6 @@ safe expected 4XX responses. User deletion and D-08 remain outside this incremen
 | Focused `UserUpdateAuthorizationIntegrationTests` | Exercise authorization, validation, duplicate and missing-user paths | Exit 0; `BUILD SUCCESS`; 7 tests passed; Maven time 4.872 seconds |
 | Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full suite with User updates | Exit 0; `BUILD SUCCESS`; 60 tests, 0 failures/errors/skips; Maven time 9.494 seconds; no new deprecation warning |
 | `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2062 | Repeat verification for exact pushed commit `6347cd3` | Passed; exact SHA verified; CI reported `success` |
 
-P8.2 is locally verified and awaits commit/push approval. Gitea CI evidence will
-be recorded after the pushed commit. User deletion and Product CRUD remain
-outside this increment.
+P8.2 is CI verified. User deletion and Product CRUD remain outside this increment.

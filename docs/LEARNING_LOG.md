@@ -1638,3 +1638,47 @@ safe expected 4XX responses. User deletion and D-08 remain outside this incremen
 | Gitea feature workflow run 2062 | Repeat verification for exact pushed commit `6347cd3` | Passed; exact SHA verified; CI reported `success` |
 
 P8.2 is CI verified. User deletion and Product CRUD remain outside this increment.
+
+## 2026-07-17 — P8.3 — Secured User deletion
+
+- Branch: `feature/user-crud`
+- Proposed commit message: `feat(user): add secured User deletion`
+- Requirement IDs: REQ-F01, REQ-A02, REQ-A03, REQ-E01, REQ-Q03, REQ-O02
+- Study modules: S-04, S-05, S-07, S-09, S-10
+- Audit items: AUD-02, AUD-05, AUD-07, AUD-13, AUD-15, AUD-16
+- Status: LOCALLY VERIFIED
+
+### D-08 decision
+
+Deletion is non-cascading: a User with one or more owned Products receives
+409 `User deletion conflict`, and both the User and Products remain. A User with
+no owned Products may be deleted with 204. This avoids silent data loss and
+orphaned ownership references.
+
+### Goal and boundary
+
+Add secured `DELETE /users/{id}` for the authenticated subject or an admin.
+The service checks existence, checks the derived Product ownership query, and
+deletes only when no Product refers to the User. Product CRUD remains P9 work.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `ProductRepository.java` | Adds `existsByOwnerId` | Check ownership without loading or deleting Products |
+| `UserService.java` | Adds deletion policy and repository coordination | Keep D-08 business behavior out of the controller |
+| `UserController.java` | Adds secured `DELETE /users/{id}` | Expose the approved self/admin delete contract |
+| `UserDeletionConflictException.java`; `ApiExceptionHandler.java` | Maps owned-Product deletion to 409 Problem Details | Model the approved expected conflict safely |
+| `UserDeletionAuthorizationIntegrationTests.java` | Tests 401, 403, 204, 404 and 409/no-mutation behavior | Prove authorization and D-08 through MockMvc and MongoDB |
+| `PLAN.md`, study/audit docs, `README.md` | Record D-08, endpoint behavior and evidence boundary | Keep the decision and auditor instructions traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `UserDeletionAuthorizationIntegrationTests` | Exercise authorization, no-product deletion, missing User and ownership conflict | Exit 0; `BUILD SUCCESS`; 6 tests passed; Maven time 6.734 seconds |
+| Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full suite with secured User deletion | Exit 0; `BUILD SUCCESS`; 66 tests, 0 failures/errors/skips; Maven time 11.137 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+
+P8.3 is locally verified and awaits commit/push approval. Gitea CI evidence will
+be recorded after the pushed commit. Product CRUD remains outside this increment.

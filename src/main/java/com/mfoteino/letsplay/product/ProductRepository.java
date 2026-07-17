@@ -8,4 +8,6 @@ public interface ProductRepository extends MongoRepository<ProductDocument, Stri
 
 	List<ProductDocument> findAllByOwnerId(String ownerId);
 
+	boolean existsByOwnerId(String ownerId);
+
 }

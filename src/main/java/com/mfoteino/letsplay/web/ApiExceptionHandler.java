@@ -19,6 +19,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import com.mfoteino.letsplay.user.DuplicateEmailException;
 import com.mfoteino.letsplay.user.UserNotFoundException;
+import com.mfoteino.letsplay.user.UserDeletionConflictException;
 import com.mfoteino.letsplay.auth.InvalidCredentialsException;
 
 @RestControllerAdvice
@@ -72,6 +73,17 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		problem.setTitle("User not found");
 
 		return handleExceptionInternal(exception, problem, new HttpHeaders(), HttpStatus.NOT_FOUND, request);
+	}
+
+	@ExceptionHandler(UserDeletionConflictException.class)
+	protected ResponseEntity<Object> handleUserDeletionConflict(UserDeletionConflictException exception,
+			WebRequest request) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+				"User owns Products and cannot be deleted");
+		problem.setType(ABOUT_BLANK);
+		problem.setTitle("User deletion conflict");
+
+		return handleExceptionInternal(exception, problem, new HttpHeaders(), HttpStatus.CONFLICT, request);
 	}
 
 	private Map<String, String> fieldErrors(MethodArgumentNotValidException exception) {

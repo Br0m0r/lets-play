@@ -167,6 +167,20 @@ Readiness check: trace an HTTP request from JSON input to DTO to service and bac
 - **Boundary:** P8.2 does not implement deletion. D-08 still controls the
   consequences for owned Products when a User is deleted.
 
+### P8.3 study notes
+
+- **D-08 decision:** a User with owned Products cannot be deleted. The API
+  returns 409 and leaves both collections unchanged; a User without Products
+  can be deleted with 204. This avoids silent cascade deletion and orphaned
+  ownership references.
+- **Repository existence query:** `existsByOwnerId` asks MongoDB only whether an
+  owned Product exists. It avoids loading or deleting Product documents and is a
+  derived Spring Data query rather than a raw client-built query.
+- **Deletion ordering:** the service verifies the User exists, checks ownership,
+  then deletes the User. Authorization runs before this service method, so a
+  non-owner receives 403 without learning deletion details.
+- **Boundary:** Product CRUD and Product write authorization remain P9 work.
+
 ## S-05 — MongoDB and Spring Data MongoDB
 
 Study: databases, collections, documents, BSON and `_id`; references versus

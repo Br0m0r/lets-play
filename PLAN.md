@@ -23,7 +23,7 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 ## Current state
 
 - Active phase: **P8 — User CRUD vertical slice**
-- Active increment: **P8.2 — Secured User updates**
+- Active increment: **P8.3 — Secured User deletion**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -48,7 +48,7 @@ These decisions affect later phases and must not be invented silently.
 | D-05 | Authorization and ownership matrix | P6 | APPROVED — registration and login are public; Product reads are public; Product writes require the authenticated owner or admin; User reads/updates are self or admin; User listing is admin-only; public JSON cannot choose role/ownership; initial-admin bootstrap remains separate, opt-in and disabled by default; deletion consequences remain D-08 |
 | D-06 | Token format, signing strategy, expiry and secret source | P6 | APPROVED — signed HS256 JWT; 15-minute expiry; `sub`, `role`, `iat` and `exp` claims; Bearer transport; secret comes from environment `JWT_SECRET`; no refresh token or revocation in P6 |
 | D-07 | Local HTTPS profile and certificate-generation procedure | P10 | OPEN |
-| D-08 | User deletion/product ownership behavior | P8 | OPEN |
+| D-08 | User deletion/product ownership behavior | P8 | APPROVED — reject deletion with 409 while owned Products exist; delete only Users with no owned Products; no cascade or orphaning |
 
 Record an approved decision in the relevant learning-log entry and update the
 corresponding audit table. Do not create a separate architecture system unless
@@ -204,9 +204,8 @@ completed; earlier phases may prepare supporting code.
   approved initial-admin design is a later, separate, opt-in environment-based
   bootstrap that is disabled by default, uses the same encoder, exposes no
   committed/logged secret and refuses to silently promote an existing user.
-- D-05 is approved; D-08 still owns deletion consequences. When web security is
-  introduced, registration and login must remain explicitly public and covered
-  by anonymous-access tests.
+- D-05 and D-08 are approved. When web security is introduced, registration and
+  login must remain explicitly public and covered by anonymous-access tests.
 - Do not create an endpoint that can store a plaintext password, even temporarily.
 - Exit gate: tests prove stored passwords are encoded and responses/logs never
   contain plaintext or encoded passwords.
@@ -258,7 +257,11 @@ completed; earlier phases may prepare supporting code.
 - P8.2 adds full-replacement `PUT /users/{id}` for the subject or an admin,
   preserving role/password data and translating duplicate emails to 409.
 - P8.2 commit `6347cd3` passed Gitea feature-branch run 2062.
-- Decide deletion consequences through D-08 before delete behavior is added.
+- P8.3 implements `DELETE /users/{id}` for the subject or an admin. It returns
+  409 when the User owns Products and 204 only when no owned Products exist.
+- P8.3 commit and CI evidence are pending review.
+- D-08 keeps deletion explicit and non-cascading: owned Products block the User
+  delete rather than being silently removed or orphaned.
 - Exit gate: create/read/update/delete success and failure scenarios pass; password
   data is absent from every response.
 

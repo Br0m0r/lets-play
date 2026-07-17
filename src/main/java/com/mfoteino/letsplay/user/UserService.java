@@ -11,15 +11,18 @@ import org.springframework.stereotype.Service;
 import com.mfoteino.letsplay.user.api.UserUpdateRequest;
 import com.mfoteino.letsplay.user.api.UserResponse;
 import com.mfoteino.letsplay.user.api.UserResponseMapper;
+import com.mfoteino.letsplay.product.ProductRepository;
 
 @Service
 public class UserService {
 
 	private final UserRepository userRepository;
+	private final ProductRepository productRepository;
 
 	@Autowired
-	public UserService(UserRepository userRepository) {
+	public UserService(UserRepository userRepository, ProductRepository productRepository) {
 		this.userRepository = userRepository;
+		this.productRepository = productRepository;
 	}
 
 	public List<UserResponse> findAll() {
@@ -52,5 +55,13 @@ public class UserService {
 		} catch (DuplicateKeyException exception) {
 			throw new DuplicateEmailException();
 		}
+	}
+
+	public void delete(String id) {
+		userRepository.findById(id).orElseThrow(UserNotFoundException::new);
+		if (productRepository.existsByOwnerId(id)) {
+			throw new UserDeletionConflictException();
+		}
+		userRepository.deleteById(id);
 	}
 }

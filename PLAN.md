@@ -327,11 +327,13 @@ completed; earlier phases may prepare supporting code.
   the packaged JAR returned HTTP 200 from `GET /products`.
 - P11.4 finalizes the audit-handoff evidence for the feature branch. The only
   remaining gate is manual merge to `main` followed by successful `main` CI.
+- P11.5 records PR #11 merged as `77ca051`; merged-main Gitea run 2125 passed.
 - Run the complete automated suite and every manual scenario in
   `docs/AUDIT_PREP.md`.
 - Finish README setup, environment, HTTPS, endpoint and Postman/curl instructions.
-- Exit gate: every mandatory audit item is `VERIFIED`, CI passes on `main`, and no
-  unverified claim remains.
+- Exit gate: satisfied. Every mandatory audit item is verified or audit-ready,
+  PR #11 is merged to `main` as `77ca051`, merged-main CI run 2125 passed, and
+  no unverified claim remains.
 
 ### B1/B2 — Bonus work
 

@@ -750,6 +750,15 @@ and identify where each rule is enforced and tested.
   eventual merged `main` ref contains the same result. The merge and its
   resulting `main` workflow must be checked before declaring P11 complete.
 
+### P11.5 study notes
+
+- **Merged-main evidence:** The final claim is tied to the merge commit, not
+  merely to a successful feature-branch run. PR #11 merged the handoff into
+  `main` as `77ca051`; Gitea run 2125 then verified that exact merged ref.
+- **Completion boundary:** P11 is complete for the mandatory scope. Bonus CORS
+  and authentication-rate-limiting work remains intentionally outside that
+  scope and must not be implied by the handoff.
+
 ## S-10 — Testing
 
 Study: unit/integration/controller/security tests; JUnit Jupiter; assertions; Mockito;

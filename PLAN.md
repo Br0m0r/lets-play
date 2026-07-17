@@ -259,7 +259,7 @@ completed; earlier phases may prepare supporting code.
 - P8.2 commit `6347cd3` passed Gitea feature-branch run 2062.
 - P8.3 implements `DELETE /users/{id}` for the subject or an admin. It returns
   409 when the User owns Products and 204 only when no owned Products exist.
-- P8.3 commit and CI evidence are pending review.
+- P8.3 commit `7ec851c` passed Gitea feature-branch run 2094.
 - D-08 keeps deletion explicit and non-cascading: owned Products block the User
   delete rather than being silently removed or orphaned.
 - Exit gate: create/read/update/delete success and failure scenarios pass; password

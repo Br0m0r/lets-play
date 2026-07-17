@@ -1646,7 +1646,7 @@ P8.2 is CI verified. User deletion and Product CRUD remain outside this incremen
 - Requirement IDs: REQ-F01, REQ-A02, REQ-A03, REQ-E01, REQ-Q03, REQ-O02
 - Study modules: S-04, S-05, S-07, S-09, S-10
 - Audit items: AUD-02, AUD-05, AUD-07, AUD-13, AUD-15, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### D-08 decision
 
@@ -1679,6 +1679,6 @@ deletes only when no Product refers to the User. Product CRUD remains P9 work.
 | Focused `UserDeletionAuthorizationIntegrationTests` | Exercise authorization, no-product deletion, missing User and ownership conflict | Exit 0; `BUILD SUCCESS`; 6 tests passed; Maven time 6.734 seconds |
 | Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full suite with secured User deletion | Exit 0; `BUILD SUCCESS`; 66 tests, 0 failures/errors/skips; Maven time 11.137 seconds; no new deprecation warning |
 | `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2094 | Repeat verification for exact pushed commit `7ec851c` | Passed; exact SHA verified; CI reported `success` |
 
-P8.3 is locally verified and awaits commit/push approval. Gitea CI evidence will
-be recorded after the pushed commit. Product CRUD remains outside this increment.
+P8.3 is CI verified. Product CRUD remains outside this increment.

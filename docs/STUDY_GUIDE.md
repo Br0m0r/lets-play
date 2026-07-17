@@ -181,6 +181,19 @@ Readiness check: trace an HTTP request from JSON input to DTO to service and bac
   non-owner receives 403 without learning deletion details.
 - **Boundary:** Product CRUD and Product write authorization remain P9 work.
 
+### P9.1 study notes
+
+- **Public read boundary:** `ProductController` exposes `GET /products` and
+  `GET /products/{id}` without a bearer token because Product reads are public
+  by D-05. Product writes will use authentication and ownership later.
+- **Response mapping:** `ProductService` maps `ProductDocument` instances to
+  `ProductResponse`; the persistence type is never returned directly.
+- **Missing resource:** `ProductNotFoundException` becomes a stable 404 Problem
+  Detail through the shared controller advice, just like missing Users.
+- **Transition lesson:** the old test-only `/products` probe was removed once the
+  production controller existed, preventing duplicate Spring MVC mappings while
+  retaining the anonymous-access assertion against the real endpoint.
+
 ## S-05 — MongoDB and Spring Data MongoDB
 
 Study: databases, collections, documents, BSON and `_id`; references versus

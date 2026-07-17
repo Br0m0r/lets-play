@@ -40,7 +40,7 @@ class AuthorizationIntegrationTests {
 	void anonymousProductReadIsAllowed() throws Exception {
 		mockMvc.perform(get("/products"))
 				.andExpect(status().isOk())
-				.andExpect(content().string("products"));
+				.andExpect(content().json("[]"));
 	}
 
 	@Test
@@ -99,11 +99,6 @@ class AuthorizationIntegrationTests {
 
 	@RestController
 	static class AuthorizationProbeController {
-
-		@GetMapping("/products")
-		String products() {
-			return "products";
-		}
 
 		@GetMapping("/test/authorization/user")
 		@PreAuthorize("hasRole('user')")

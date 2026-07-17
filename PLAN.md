@@ -22,8 +22,8 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 
 ## Current state
 
-- Active phase: **P8 — User CRUD vertical slice**
-- Active increment: **P8.3 — Secured User deletion**
+- Active phase: **P9 — Product CRUD and ownership**
+- Active increment: **P9.1 — Public Product reads**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -270,6 +270,9 @@ completed; earlier phases may prepare supporting code.
 - Suggested branch: `feature/product-crud`.
 - Implement public reads and protected writes using authenticated ownership rather
   than trusting a client-provided `userId`.
+- P9.1 adds anonymous `GET /products` and `GET /products/{id}` with safe 404
+  handling. Product writes remain later P9 work.
+- P9.1 commit and CI evidence are pending review.
 - Exit gate: CRUD, not-found, validation, owner/non-owner/admin and anonymous-read
   scenarios pass.
 

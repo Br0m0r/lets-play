@@ -1,15 +1,15 @@
 # Let's Play API
 
 Let's Play is an educational Spring Boot REST API under incremental development.
-It currently exposes safe public User registration and token login plus the first
-secured User read operations backed by MongoDB; Product CRUD, User updates/deletes
-and HTTPS remain planned.
+It currently exposes safe public User registration and token login, secured User
+CRUD, and public Product reads backed by MongoDB; Product writes and HTTPS remain
+planned.
 
 ## Current status
 
 - Spring Boot 4.1.0 with a Java 21 compilation target.
 - Maven Wrapper-based build; a global Maven installation is not required.
-- A locally verified 66-test suite covering application, MongoDB, DTO, error,
+- A locally verified 69-test suite covering application, MongoDB, DTO, error,
   password-encoding, registration, login, bearer authentication and secured User
   CRUD behavior.
 - Gitea Actions workflow configured for pushes and pull requests.
@@ -20,7 +20,8 @@ and HTTPS remain planned.
   configured; protected requests require a valid token.
 - `GET /users` is admin-only. `GET /users/{id}` is available to that user or an
   admin; anonymous callers receive 401 and other authenticated users receive 403.
-- Product CRUD and HTTPS are not implemented yet.
+- Product writes and HTTPS are not implemented yet; `GET /products` and
+  `GET /products/{id}` are public.
 
 This bootstrap is for local learning and verification, not production use.
 
@@ -61,7 +62,7 @@ $env:MONGODB_URI = 'mongodb://localhost:27017/lets_play_test'
 .\mvnw.cmd clean verify
 ```
 
-A successful current build reports 66 tests with no failures or errors and ends
+A successful current build reports 69 tests with no failures or errors and ends
 with `BUILD SUCCESS`. The suite includes a connection ping plus real repository
 and registration behavior; the ping alone proves only connectivity. Generated
 output is written under `target/` and is not committed.
@@ -214,9 +215,18 @@ Products. A User with owned Products receives `409 User deletion conflict`; the
 User and Products remain unchanged. This policy prevents silent cascading data
 loss and orphaned ownership records.
 
+Product reads are public:
+
+```powershell
+curl.exe -i 'http://localhost:8080/products'
+curl.exe -i 'http://localhost:8080/products/<product-id>'
+```
+
+Missing Products return `404 Product not found` as an RFC 9457 Problem Detail.
+
 This endpoint currently uses development HTTP because HTTPS belongs to P10. Do
-not expose it as a production service. All Product endpoints are not implemented
-yet, so AUD-01 and full Product CRUD audit evidence remain
+not expose it as a production service. Product writes are not implemented yet,
+so AUD-01 and full Product CRUD audit evidence remain
 partial.
 
 ## Configuration and security

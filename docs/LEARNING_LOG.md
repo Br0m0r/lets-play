@@ -1682,3 +1682,42 @@ deletes only when no Product refers to the User. Product CRUD remains P9 work.
 | Gitea feature workflow run 2094 | Repeat verification for exact pushed commit `7ec851c` | Passed; exact SHA verified; CI reported `success` |
 
 P8.3 is CI verified. Product CRUD remains outside this increment.
+
+## 2026-07-17 — P9.1 — Public Product reads
+
+- Branch: `feature/product-crud`
+- Proposed commit message: `feat(product): add public Product reads`
+- Requirement IDs: REQ-F02, REQ-F04, REQ-E01, REQ-O02
+- Study modules: S-04, S-05, S-07, S-09, S-10
+- Audit items: AUD-03, AUD-06, AUD-07, AUD-13, AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and boundary
+
+Add production `GET /products` and `GET /products/{id}` endpoints. Both are
+anonymous by the approved D-05 policy; responses are mapped DTOs and missing
+Products return a safe 404. Product writes and ownership enforcement remain
+later P9 increments.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `ProductService.java` | Adds repository-backed list and ID lookup methods | Keep Product read logic out of the controller |
+| `ProductController.java` | Adds public list/single GET mappings | Expose the approved Product read contract |
+| `ProductNotFoundException.java`; `ApiExceptionHandler.java` | Maps missing Products to 404 Problem Details | Model expected missing-resource failures as 4XX |
+| `ProductReadIntegrationTests.java` | Tests anonymous list/read, response mapping and 404 | Prove production Product reads through MockMvc and MongoDB |
+| `AuthorizationIntegrationTests.java` | Removes the obsolete test-only Product probe | Keep one unambiguous production `/products` mapping |
+| `PLAN.md`, `README.md`, study/audit docs | Document endpoints, concepts and evidence boundary | Keep auditor instructions and traceability current |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `ProductReadIntegrationTests` | Exercise anonymous Product list/read and missing-resource paths | Exit 0; `BUILD SUCCESS`; 3 tests passed; Maven time 4.758 seconds |
+| Focused `AuthorizationIntegrationTests` | Confirm the P7 authorization suite still passes with the production Product controller | Exit 0; `BUILD SUCCESS`; 5 tests passed; Maven time 5.025 seconds |
+| Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full suite with public Product reads | Exit 0; `BUILD SUCCESS`; 69 tests, 0 failures/errors/skips; Maven time 9.943 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+
+P9.1 is locally verified and awaits commit/push approval. Gitea CI evidence will
+be recorded after the pushed commit. Product writes remain outside this increment.

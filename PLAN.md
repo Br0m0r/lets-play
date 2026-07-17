@@ -302,8 +302,9 @@ completed; earlier phases may prepare supporting code.
 - P10.4 verifies the standard security response headers on both JWT-enabled and
   secretless filter chains without adding custom policy.
 - P10.4 commit `d546012` passed Gitea feature-branch run 2112.
-- P10.5 is the active increment: add production-controller evidence that
-  operator-like MongoDB input remains data and cannot become an operator.
+- P10.5 adds production-controller evidence that operator-like MongoDB input
+  remains data and cannot become an operator.
+- P10.5 commit `937ec83` passed Gitea feature-branch run 2114.
 - Provide a local HTTPS profile and certificate-generation instructions without
   committing a private key or secret password.
 - Review MongoDB input paths, logs, error payloads, configuration, dependency

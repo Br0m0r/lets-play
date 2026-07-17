@@ -1991,7 +1991,7 @@ security filter chains; HSTS remains an HTTPS-only evidence item.
 - Requirement IDs: REQ-S02, REQ-S04, REQ-O01
 - Study modules: S-05, S-06, S-10
 - Audit items: AUD-08, AUD-11
-- Status: LOCALLY VERIFIED (pending commit and CI)
+- Status: CI VERIFIED
 
 ### Goal and boundary
 
@@ -2014,5 +2014,7 @@ derived `findById` path and returns the ordinary 404 response.
 |---|---|---|
 | Focused User registration/Product read tests | Exercise both HTTP input boundaries | Exit 0; 10 tests passed; Maven time 5.086 seconds |
 | Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 91 tests, 0 failures/errors/skips; Maven time 9.423 seconds; no new compiler deprecation warning |
+| Gitea feature workflow run 2114 | Repeat verification for exact pushed commit `937ec83` | Passed; exact SHA verified; CI reported `success` |
 
-P10.5 is locally verified; commit, push and Gitea verification remain.
+P10.5 is CI verified. AUD-11 now has repository and production-controller
+evidence for the reviewed MongoDB input paths.

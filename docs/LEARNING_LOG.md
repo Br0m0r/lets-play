@@ -1843,7 +1843,7 @@ P9.4 is CI verified. Product CRUD is complete; HTTPS and hardening remain P10.
 - Requirement IDs: REQ-S05, REQ-O01
 - Study modules: S-12, S-10
 - Audit items: AUD-01, AUD-12, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED (manual HTTPS behavior separately verified)
 
 ### Goal and boundary
 
@@ -1871,6 +1871,7 @@ issuance and broader hardening remain outside P10.1.
 | `curl.exe -k -i https://localhost:8443/products` | Receive a real HTTPS API response | HTTP 200; `Content-Type: application/json`; body `[]` |
 | Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve all application behavior with the new resource | Exit 0; `BUILD SUCCESS`; 85 tests, 0 failures/errors/skips; Maven time 9.240 seconds |
 | `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2106 | Build and test exact pushed commit `2441690` | Passed; exact SHA verified; CI reported `success` |
 
-P10.1 is locally verified and awaits commit/push approval. Gitea evidence will be
-recorded after the approved push.
+P10.1 is CI build-verified and manually HTTPS-verified. The manual certificate
+and TLS response evidence remains local by design.

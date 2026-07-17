@@ -291,6 +291,8 @@ completed; earlier phases may prepare supporting code.
 - Suggested branch: `security/transport-hardening`.
 - P10.1 is the active increment: add the local `https` profile, environment-
   supplied PKCS#12 keystore settings and reproducible certificate instructions.
+- P10.1 commit `2441690` passed Gitea feature-branch run 2106; HTTPS behavior
+  remains supported by the documented local manual smoke test.
 - Provide a local HTTPS profile and certificate-generation instructions without
   committing a private key or secret password.
 - Review MongoDB input paths, logs, error payloads, configuration, dependency

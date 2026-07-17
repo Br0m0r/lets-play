@@ -210,6 +210,20 @@ Readiness check: trace an HTTP request from JSON input to DTO to service and bac
 - **Evidence boundary:** P9.2 tests prove creation and ownership locally;
   update/delete and CI evidence remain later gates.
 
+### P9.3 study notes
+
+- **Authorization before mutation:** `ProductAuthorizationService.isOwner` checks
+  the stored owner in a `@PreAuthorize` expression. A non-owner is rejected
+  before `ProductService.update` changes or saves the document.
+- **Admin bypass:** the `hasRole('admin')` branch allows an admin to update any
+  existing Product; the service still preserves the stored owner because the
+  update DTO contains only name, description and price.
+- **Full replacement:** `PUT` requires every writable field through the existing
+  `ProductUpdateRequest` constraints. Invalid input is rejected at the MVC
+  boundary, and missing Products are translated to the shared 404 Problem Detail.
+- **Boundary:** P9.3 does not implement Product deletion; its owner/admin rule
+  and no-mutation behavior remain to be applied and tested in P9.4.
+
 ## S-05 — MongoDB and Spring Data MongoDB
 
 Study: databases, collections, documents, BSON and `_id`; references versus

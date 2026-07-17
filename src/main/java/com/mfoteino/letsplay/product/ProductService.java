@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import com.mfoteino.letsplay.product.api.ProductCreateRequest;
 import com.mfoteino.letsplay.product.api.ProductResponse;
 import com.mfoteino.letsplay.product.api.ProductResponseMapper;
+import com.mfoteino.letsplay.product.api.ProductUpdateRequest;
 
 @Service
 public class ProductService {
@@ -37,6 +38,16 @@ public class ProductService {
 		Objects.requireNonNull(ownerId, "ownerId must not be null");
 
 		var product = new ProductDocument(null, request.name(), request.description(), request.price(), ownerId);
+		return ProductResponseMapper.fromDocument(productRepository.save(product));
+	}
+
+	public ProductResponse update(String id, ProductUpdateRequest request) {
+		Objects.requireNonNull(request, "request must not be null");
+		ProductDocument product = productRepository.findById(id).orElseThrow(ProductNotFoundException::new);
+
+		product.setName(request.name());
+		product.setDescription(request.description());
+		product.setPrice(request.price());
 		return ProductResponseMapper.fromDocument(productRepository.save(product));
 	}
 }

@@ -9,6 +9,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -47,5 +48,11 @@ public class ProductController {
 		ProductResponse response = productService.create(request, authentication.getName());
 		URI location = URI.create("/products/" + response.id());
 		return ResponseEntity.created(location).body(response);
+	}
+
+	@PutMapping("/{id}")
+	@PreAuthorize("hasRole('admin') or @productAuthorizationService.isOwner(#id, authentication.name)")
+	public ProductResponse update(@PathVariable String id, @Valid @RequestBody ProductUpdateRequest request) {
+		return productService.update(id, request);
 	}
 }

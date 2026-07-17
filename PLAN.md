@@ -23,7 +23,7 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 ## Current state
 
 - Active phase: **P9 — Product CRUD and ownership**
-- Active increment: **P9.2 — Authenticated Product creation**
+- Active increment: **P9.3 — Owner/admin Product update**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -277,6 +277,8 @@ completed; earlier phases may prepare supporting code.
   subject, never from request JSON. User and admin roles may create Products;
   anonymous callers receive 401 and invalid bodies receive 400.
 - P9.2 commit `74fb877` passed Gitea feature-branch run 2099.
+- P9.3 adds full-replacement `PUT /products/{id}` for the owner or an admin;
+  ownership is checked before mutation and remains unchanged.
 - Exit gate: CRUD, not-found, validation, owner/non-owner/admin and anonymous-read
   scenarios pass.
 

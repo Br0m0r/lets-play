@@ -2,14 +2,14 @@
 
 Let's Play is an educational Spring Boot REST API under incremental development.
 It currently exposes safe public User registration and token login, secured User
-CRUD, public Product reads and authenticated Product creation backed by MongoDB;
-remaining Product writes and HTTPS remain planned.
+CRUD, public Product reads, authenticated Product creation and owner/admin
+Product updates backed by MongoDB; Product deletion and HTTPS remain planned.
 
 ## Current status
 
 - Spring Boot 4.1.0 with a Java 21 compilation target.
 - Maven Wrapper-based build; a global Maven installation is not required.
-- A locally verified 73-test suite covering application, MongoDB, DTO, error,
+- A locally verified 79-test suite covering application, MongoDB, DTO, error,
   password-encoding, registration, login, bearer authentication and secured User
   CRUD behavior.
 - Gitea Actions workflow configured for pushes and pull requests.
@@ -238,9 +238,22 @@ curl.exe -i -X POST 'http://localhost:8080/products' `
 The server sets `userId` from the JWT subject; a client cannot choose another
 owner. Anonymous creation returns `401`, and invalid Product fields return `400`.
 
+The Product owner or an admin can fully replace the writable Product fields:
+
+```powershell
+$updateBody = @{ name = 'Updated Game'; description = 'Updated description'; price = 25.0 } | ConvertTo-Json
+curl.exe -i -X PUT 'http://localhost:8080/products/<product-id>' `
+    -H "Authorization: Bearer $accessToken" `
+    -H 'Content-Type: application/json' `
+    --data-binary $updateBody
+```
+
+The stored owner remains unchanged. Non-owners receive `403`, missing Products
+return `404`, and invalid fields return `400`.
+
 This endpoint currently uses development HTTP because HTTPS belongs to P10. Do
-not expose it as a production service. Product update/delete are not implemented
-yet, so AUD-01 and full Product CRUD audit evidence remain
+not expose it as a production service. Product deletion is not implemented yet,
+so AUD-01 and full Product CRUD audit evidence remain
 partial.
 
 ## Configuration and security

@@ -1759,3 +1759,42 @@ return 400. Product update/delete remain later P9 increments.
 | Gitea feature workflow run 2099 | Repeat verification for exact pushed commit `74fb877` | Passed; exact SHA verified; CI reported `success` |
 
 P9.2 is CI verified. Product update/delete remain outside this increment.
+
+## 2026-07-17 â€” P9.3 â€” Owner/admin Product update
+
+- Branch: `feature/product-crud`
+- Proposed commit message: `feat(product): add owner-admin Product update`
+- Requirement IDs: REQ-F02, REQ-A02, REQ-A03, REQ-E01, REQ-S02, REQ-O02
+- Study modules: S-04, S-06, S-07, S-09, S-10
+- Audit items: AUD-03, AUD-05, AUD-07, AUD-08, AUD-13, AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and boundary
+
+Add full-replacement `PUT /products/{id}` for the stored owner or an admin.
+`ProductAuthorizationService` checks ownership before the service mutates the
+document. The update DTO cannot change ownership. Owner/admin success, anonymous
+401, non-owner 403 with no mutation, invalid 400 and admin missing-Product 404
+are covered. Product deletion remains P9.4.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `ProductAuthorizationService.java` | Adds a repository-backed owner check for method security | Reject non-owners before update mutation |
+| `ProductService.java` | Adds full-replacement update logic | Keep persistence mutation and owner preservation out of the controller |
+| `ProductController.java` | Adds secured `PUT /products/{id}` | Expose the owner/admin update contract |
+| `ProductUpdateAuthorizationIntegrationTests.java` | Tests owner/admin success, spoofed-owner resistance, 401, 403/no mutation, 400 and 404 | Prove authorization, validation and persistence behavior through MockMvc and MongoDB |
+| `PLAN.md`, `README.md`, study/audit docs | Record P9.3 scope, concepts, endpoint usage and local evidence | Keep requirements and auditor instructions traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `ProductUpdateAuthorizationIntegrationTests` | Exercise Product update authorization and failure paths | Exit 0; `BUILD SUCCESS`; 6 tests passed; Maven time 4.627 seconds |
+| Focused Product create/read/update/authorization suite | Confirm P9.3 behavior and P9.1/P9.2/P7 regressions | Exit 0; `BUILD SUCCESS`; 18 tests, 0 failures/errors/skips; Maven time 5.186 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Run the full suite with owner/admin Product update | Exit 0; `BUILD SUCCESS`; 79 tests, 0 failures/errors/skips; Maven time 9.280 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+
+P9.3 is locally verified and awaits commit/push approval. Gitea evidence will be
+recorded after the approved push.

@@ -1366,7 +1366,10 @@ P6.2/P6.3.
 ### Remaining work
 
 - P6.0 commit `eb3eeb5` passed feature-branch Gitea run 2049.
-- P6.1 is the next service-only increment; its code and tests are recorded below.
+- P6.1 commit `f422c4a` passed feature-branch Gitea run 2050. PR #10 merged it
+  into `main` as `0dd4f443`, and merged-main run 2052 passed.
+- P6.2 is the next token-service increment; its design and tests are recorded
+  below.
 
 ## 2026-07-16 — P6.1 — Credential verification foundation
 
@@ -1375,7 +1378,7 @@ P6.2/P6.3.
 - Requirement IDs: REQ-A01, REQ-S01, REQ-S03, REQ-O02
 - Study modules: S-06, S-08, S-10
 - Audit items: AUD-04, AUD-10, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and boundary
 
@@ -1413,6 +1416,783 @@ unchanged. No HTTP authentication or token audit item is claimed complete yet.
 
 ### Remaining work
 
-- Review this increment and approve its commit/push.
-- P6.2 adds JWT signing and the public login response; P6.3 adds filters,
-  protected-route behavior and the approved 401/403 tests.
+- P6.1 commit `f422c4a` passed run 2050 and merged-main run 2052; P6.1 is closed.
+- P6.2 adds the conditional JWT token service and claims tests below.
+
+## 2026-07-16 — P6.2 — JWT token service
+
+- Branch: `feature/jwt-token-service`
+- Commit: `752d787 feat(auth): add JWT token service`
+- Requirement IDs: REQ-A01, REQ-O02, REQ-S03
+- Study modules: S-08, S-10, S-11
+- Audit items: AUD-04, AUD-10, AUD-16
+- Status: CI VERIFIED
+
+### Goal and boundary
+
+Add the approved HS256 JWT encoder and service. A token contains only the
+authenticated user's ID and role plus issued-at and expiry claims. The signing
+secret is read from `jwt.secret`/`JWT_SECRET`, must contain at least 32 UTF-8
+bytes and has no committed fallback. Existing startup remains usable without a
+secret because the token beans are conditional until the login feature activates
+them.
+
+This increment does not expose `/auth/login`, map invalid credentials to HTTP 401,
+install a bearer filter or protect routes. Those are P6.3 responsibilities.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `pom.xml` | Adds Spring Security JOSE support | Use maintained JWT signing primitives instead of custom cryptography |
+| `JwtTokenConfiguration.java` | Builds an HS256 encoder when a valid secret is configured | Enforce the environment-only secret boundary and minimum key length |
+| `JwtTokenService.java` | Issues 15-minute Bearer token responses | Centralize claims, lifetime and token shape |
+| `TokenResponse.java` | Defines the token response fields | Keep the future HTTP response separate from persistence/authentication internals |
+| `JwtTokenServiceTests.java` | Decodes and verifies an issued token | Prove signature, subject, role, issue time and expiry |
+| `JwtTokenConfigurationTests.java` | Rejects short secrets | Prove the minimum secret policy |
+| `JwtTokenConfigurationIntegrationTests.java` | Loads the conditional Spring bean with a test secret | Prove application-context wiring without exposing an HTTP endpoint |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused JWT tests | Compile the JOSE dependency and verify issuance/configuration | Exit 0; `BUILD SUCCESS`; 3 tests passed; Maven time 3.754 seconds |
+| Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full current suite with conditional token beans | Exit 0; `BUILD SUCCESS`; 38 tests, 0 failures/errors/skips; Maven time 6.632 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2053 | Repeat verification for exact pushed commit `752d787` | Passed; exact SHA verified; CI reported `success` |
+
+The existing non-failing Mockito dynamic-agent warning on host Java 26 remains
+unchanged. No HTTP token or protected-route audit item is claimed complete yet.
+
+### Remaining work
+
+- P6.3 adds `/auth/login`, generic HTTP 401 mapping, bearer authentication
+  filters and protected-route tests.
+
+## 2026-07-16 — P6.3 — HTTP token authentication
+
+- Branch: `feature/http-token-auth`
+- Proposed commit message: `feat(auth): add HTTP token authentication`
+- Requirement IDs: REQ-A01, REQ-E01, REQ-E02, REQ-S03, REQ-O02
+- Study modules: S-08, S-09, S-10, S-11
+- Audit items: AUD-04, AUD-08, AUD-16
+- Status: CI VERIFIED
+
+### Goal and boundary
+
+Expose the approved public login exchange and authenticate Bearer requests with
+the existing HS256 token service. Registration and login remain anonymous;
+other requests require a valid token. P6.3 does not decide roles, ownership or
+403 authorization behavior; those policies remain P7 work.
+
+The login controller and security filter activate only when `jwt.secret` is
+configured. This preserves secretless application startup while preventing a
+fallback signing key. `TokenResponse.toString()` redacts the access token so
+debug logging cannot print it.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `pom.xml` | Adds Spring Security web, config and resource-server modules | Supply the stateless JWT request filter and security configuration |
+| `JwtTokenConfiguration.java` | Adds a matching HS256 decoder | Verify signatures and expiry using the same environment secret |
+| `SecurityConfiguration.java` | Defines the conditional stateless filter chain | Permit registration/login and require authentication elsewhere |
+| `AuthController.java` | Adds `POST /auth/login` | Exchange validated credentials for the approved Bearer response |
+| `ApiExceptionHandler.java` | Maps invalid credentials to generic 401 Problem Details | Avoid account-enumeration details and successful error responses |
+| `TokenResponse.java` | Redacts the access token in `toString()` | Prevent token leakage through MVC/debug logging |
+| `AuthControllerSecurityIntegrationTests.java` | Tests login, 401s, bearer acceptance/rejection and log redaction | Prove HTTP behavior without adding a production-only probe route |
+| `README.md`, `PLAN.md`, study/audit docs | Document the endpoint, secret boundary and evidence | Keep auditor instructions and traceability current |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused JWT and `AuthControllerSecurityIntegrationTests` | Exercise deterministic token claims, login and bearer filter behavior through MockMvc and MongoDB | Exit 0; `BUILD SUCCESS`; 7 tests passed; Maven time 4.754 seconds |
+| Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full current suite with security enabled only for the secret-configured context | Exit 0; `BUILD SUCCESS`; 44 tests, 0 failures/errors/skips; Maven time 9.224 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2055 | Repeat verification for exact pushed commit `58b6923` | Passed; exact SHA verified; CI reported `success` |
+
+The first complete run exposed a startup regression: `@ConditionalOnBean` on the
+controller was evaluated before the conditional token service. Replacing it with
+the explicit `jwt.secret` property condition restored secretless startup. A
+later run also exposed that the existing fixed-time JWT unit test used a clock
+that had become past; its decoder now uses the same fixed clock. The complete
+suite then passed. The existing non-failing Mockito dynamic-agent warning on
+host Java 26 remains unchanged.
+
+### Remaining work
+
+- P7 adds role and ownership authorization with the approved 403 behavior.
+
+## 2026-07-16 — P7.1 — Role and method authorization foundation
+
+- Branch: `feature/authorization`
+- Proposed commit message: `feat(security): add role-based authorization foundation`
+- Requirement IDs: REQ-A02, REQ-A03, REQ-F04, REQ-Q03, REQ-O02
+- Study modules: S-09, S-10
+- Audit items: AUD-05, AUD-06, AUD-15, AUD-16
+- Status: CI VERIFIED
+
+### Goal and boundary
+
+Map the JWT `role` claim to Spring Security authorities, enable method security,
+and prove the approved public-read, role and ownership decisions. The test-only
+authorization probe deliberately avoids inventing production CRUD endpoints;
+P8/P9 will put the rules on the real User/Product controllers.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `SecurityConfiguration.java` | Enables method security and maps `role` to `ROLE_<role>` authorities | Make the approved role claims usable by request/method authorization |
+| `AuthorizationIntegrationTests.java` | Adds five MockMvc tests and a test-only probe controller | Prove 401, 403, anonymous product reads, role checks and ownership without a fake production API |
+| `PLAN.md`, `docs/STUDY_GUIDE.md`, `docs/AUDIT_PREP.md` | Record P7.1 scope, concepts and partial audit evidence | Keep phase status and audit claims aligned with the implemented boundary |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `AuthorizationIntegrationTests` | Exercise anonymous read, missing token, role and ownership decisions | Exit 0; `BUILD SUCCESS`; 5 tests passed; Maven time 6.217 seconds |
+| Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full suite with the P7.1 security configuration | Exit 0; `BUILD SUCCESS`; 49 tests, 0 failures/errors/skips; Maven time 9.483 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure before handoff | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2058 | Repeat verification for exact pushed commit `c74ec96` | Passed; exact SHA verified; CI reported `success` |
+
+P7.1 is CI verified for the authorization foundation. It does not claim that
+production User/Product authorization is complete.
+
+### Remaining work
+
+- P8 applies self/admin rules to the production User CRUD vertical slice.
+- P9 applies public Product reads and owner/admin write rules to production CRUD.
+
+## 2026-07-16 — P8.1 — Secured User reads
+
+- Branch: `feature/user-crud`
+- Proposed commit message: `feat(user): add secured User read endpoints`
+- Requirement IDs: REQ-F01, REQ-A02, REQ-A03, REQ-E01, REQ-Q03, REQ-O02
+- Study modules: S-04, S-07, S-09, S-10
+- Audit items: AUD-02, AUD-05, AUD-07, AUD-08, AUD-13, AUD-15, AUD-16
+- Status: CI VERIFIED
+
+### Goal and boundary
+
+Add the first production User CRUD slice: admin-only listing and self/admin
+single-user reads. Authorization is enforced before the service lookup, response
+DTOs exclude password data, and missing IDs return a safe 404 Problem Detail.
+User updates and deletion remain later P8 work; D-08 remains open.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `UserService.java` | Adds repository-backed list and ID lookup methods | Keep User read business logic out of the controller |
+| `UserController.java` | Adds secured `GET /users` and `GET /users/{id}` mappings | Expose the approved self/admin read contract |
+| `UserNotFoundException.java`; `ApiExceptionHandler.java` | Maps missing Users to 404 Problem Details | Model expected missing-resource failures as 4XX |
+| `UserReadAuthorizationIntegrationTests.java` | Tests 401, 403, 200 and 404 behavior through MockMvc and MongoDB | Prove production route and method authorization without password leakage |
+| `README.md`, `PLAN.md`, study/audit docs | Document endpoints, concepts and evidence boundary | Keep auditor instructions and traceability current |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `UserReadAuthorizationIntegrationTests` | Exercise anonymous, role, ownership and missing-user paths | Exit 0; `BUILD SUCCESS`; 4 tests passed; Maven time 5.245 seconds |
+| Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full suite with production User read mappings | Exit 0; `BUILD SUCCESS`; 53 tests, 0 failures/errors/skips; Maven time 9.387 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2060 | Repeat verification for exact pushed commit `9fdf53e` | Passed; exact SHA verified; CI reported `success` |
+
+P8.1 is CI verified. User update/delete and Product CRUD remain outside this
+increment.
+
+## 2026-07-16 — P8.2 — Secured User updates
+
+- Branch: `feature/user-crud`
+- Proposed commit message: `feat(user): add secured User update endpoint`
+- Requirement IDs: REQ-F01, REQ-A02, REQ-A03, REQ-E01, REQ-S02, REQ-S03, REQ-Q03, REQ-O02
+- Study modules: S-04, S-07, S-09, S-10
+- Audit items: AUD-02, AUD-05, AUD-07, AUD-08, AUD-10, AUD-13, AUD-15, AUD-16
+- Status: CI VERIFIED
+
+### Goal and boundary
+
+Add full-replacement `PUT /users/{id}` for the authenticated subject or an
+admin. The request can change only name and normalized email; role and password
+hash are preserved. Duplicate emails, invalid bodies and missing IDs produce
+safe expected 4XX responses. User deletion and D-08 remain outside this increment.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `UserService.java` | Adds normalized, duplicate-safe update logic | Keep mutation and uniqueness behavior out of the controller |
+| `UserController.java` | Adds secured `PUT /users/{id}` | Expose the approved self/admin full-replacement contract |
+| `UserUpdateAuthorizationIntegrationTests.java` | Tests 401, 403, 200, 400, 404, 409 and role/password preservation | Prove production behavior through MockMvc and MongoDB |
+| `README.md`, `PLAN.md`, study/audit docs | Document the update endpoint, concepts and evidence boundary | Keep auditor instructions and traceability current |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `UserUpdateAuthorizationIntegrationTests` | Exercise authorization, validation, duplicate and missing-user paths | Exit 0; `BUILD SUCCESS`; 7 tests passed; Maven time 4.872 seconds |
+| Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full suite with User updates | Exit 0; `BUILD SUCCESS`; 60 tests, 0 failures/errors/skips; Maven time 9.494 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2062 | Repeat verification for exact pushed commit `6347cd3` | Passed; exact SHA verified; CI reported `success` |
+
+P8.2 is CI verified. User deletion and Product CRUD remain outside this increment.
+
+## 2026-07-17 — P8.3 — Secured User deletion
+
+- Branch: `feature/user-crud`
+- Proposed commit message: `feat(user): add secured User deletion`
+- Requirement IDs: REQ-F01, REQ-A02, REQ-A03, REQ-E01, REQ-Q03, REQ-O02
+- Study modules: S-04, S-05, S-07, S-09, S-10
+- Audit items: AUD-02, AUD-05, AUD-07, AUD-13, AUD-15, AUD-16
+- Status: CI VERIFIED
+
+### D-08 decision
+
+Deletion is non-cascading: a User with one or more owned Products receives
+409 `User deletion conflict`, and both the User and Products remain. A User with
+no owned Products may be deleted with 204. This avoids silent data loss and
+orphaned ownership references.
+
+### Goal and boundary
+
+Add secured `DELETE /users/{id}` for the authenticated subject or an admin.
+The service checks existence, checks the derived Product ownership query, and
+deletes only when no Product refers to the User. Product CRUD remains P9 work.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `ProductRepository.java` | Adds `existsByOwnerId` | Check ownership without loading or deleting Products |
+| `UserService.java` | Adds deletion policy and repository coordination | Keep D-08 business behavior out of the controller |
+| `UserController.java` | Adds secured `DELETE /users/{id}` | Expose the approved self/admin delete contract |
+| `UserDeletionConflictException.java`; `ApiExceptionHandler.java` | Maps owned-Product deletion to 409 Problem Details | Model the approved expected conflict safely |
+| `UserDeletionAuthorizationIntegrationTests.java` | Tests 401, 403, 204, 404 and 409/no-mutation behavior | Prove authorization and D-08 through MockMvc and MongoDB |
+| `PLAN.md`, study/audit docs, `README.md` | Record D-08, endpoint behavior and evidence boundary | Keep the decision and auditor instructions traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `UserDeletionAuthorizationIntegrationTests` | Exercise authorization, no-product deletion, missing User and ownership conflict | Exit 0; `BUILD SUCCESS`; 6 tests passed; Maven time 6.734 seconds |
+| Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full suite with secured User deletion | Exit 0; `BUILD SUCCESS`; 66 tests, 0 failures/errors/skips; Maven time 11.137 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2094 | Repeat verification for exact pushed commit `7ec851c` | Passed; exact SHA verified; CI reported `success` |
+
+P8.3 is CI verified. Product CRUD remains outside this increment.
+
+## 2026-07-17 — P9.1 — Public Product reads
+
+- Branch: `feature/product-crud`
+- Proposed commit message: `feat(product): add public Product reads`
+- Requirement IDs: REQ-F02, REQ-F04, REQ-E01, REQ-O02
+- Study modules: S-04, S-05, S-07, S-09, S-10
+- Audit items: AUD-03, AUD-06, AUD-07, AUD-13, AUD-16
+- Status: CI VERIFIED
+
+### Goal and boundary
+
+Add production `GET /products` and `GET /products/{id}` endpoints. Both are
+anonymous by the approved D-05 policy; responses are mapped DTOs and missing
+Products return a safe 404. Product writes and ownership enforcement remain
+later P9 increments.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `ProductService.java` | Adds repository-backed list and ID lookup methods | Keep Product read logic out of the controller |
+| `ProductController.java` | Adds public list/single GET mappings | Expose the approved Product read contract |
+| `ProductNotFoundException.java`; `ApiExceptionHandler.java` | Maps missing Products to 404 Problem Details | Model expected missing-resource failures as 4XX |
+| `ProductReadIntegrationTests.java` | Tests anonymous list/read, response mapping and 404 | Prove production Product reads through MockMvc and MongoDB |
+| `AuthorizationIntegrationTests.java` | Removes the obsolete test-only Product probe | Keep one unambiguous production `/products` mapping |
+| `PLAN.md`, `README.md`, study/audit docs | Document endpoints, concepts and evidence boundary | Keep auditor instructions and traceability current |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `ProductReadIntegrationTests` | Exercise anonymous Product list/read and missing-resource paths | Exit 0; `BUILD SUCCESS`; 3 tests passed; Maven time 4.758 seconds |
+| Focused `AuthorizationIntegrationTests` | Confirm the P7 authorization suite still passes with the production Product controller | Exit 0; `BUILD SUCCESS`; 5 tests passed; Maven time 5.025 seconds |
+| Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full suite with public Product reads | Exit 0; `BUILD SUCCESS`; 69 tests, 0 failures/errors/skips; Maven time 9.943 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2097 | Repeat verification for exact pushed commit `14d3f77` | Passed; exact SHA verified; CI reported `success` |
+
+P9.1 is CI verified. Product writes remain outside this increment.
+
+## 2026-07-17 â€” P9.2 â€” Authenticated Product creation
+
+- Branch: `feature/product-crud`
+- Proposed commit message: `feat(product): add authenticated Product creation`
+- Requirement IDs: REQ-F02, REQ-A02, REQ-A03, REQ-S02, REQ-O02
+- Study modules: S-04, S-06, S-07, S-09, S-10
+- Audit items: AUD-03, AUD-05, AUD-08, AUD-13, AUD-16
+- Status: CI VERIFIED
+
+### Goal and boundary
+
+Add `POST /products` for authenticated `user` and `admin` roles. The controller
+passes the JWT subject to the service as the owner; the request DTO has no owner
+field and a spoofed JSON `userId` cannot override it. Successful creation returns
+201 with a `Location` header. Anonymous requests return 401 and invalid fields
+return 400. Product update/delete remain later P9 increments.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `ProductService.java` | Adds repository-backed create method | Construct the Product with trusted ownership in the service layer |
+| `ProductController.java` | Adds secured `POST /products` | Expose the authenticated creation contract and generated Location |
+| `ProductCreateIntegrationTests.java` | Tests user/admin success, spoofed-owner rejection, anonymous 401 and invalid 400 | Prove authorization, validation and persistence behavior through MockMvc and MongoDB |
+| `PLAN.md`, `README.md`, study/audit docs | Record P9.2 scope, concepts, endpoint usage and local evidence | Keep requirements and auditor instructions traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `ProductCreateIntegrationTests` | Exercise Product create success and failure paths | Exit 0; `BUILD SUCCESS`; 4 tests passed; Maven time 5.915 seconds after Mongo startup |
+| Focused Product create/read/authorization suite | Confirm P9.2 behavior and P9.1/P7 regressions | Exit 0; `BUILD SUCCESS`; 12 tests, 0 failures/errors/skips; Maven time 7.003 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Run the full suite with authenticated Product creation | Exit 0; `BUILD SUCCESS`; 73 tests, 0 failures/errors/skips; Maven time 11.798 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2099 | Repeat verification for exact pushed commit `74fb877` | Passed; exact SHA verified; CI reported `success` |
+
+P9.2 is CI verified. Product update/delete remain outside this increment.
+
+## 2026-07-17 â€” P9.3 â€” Owner/admin Product update
+
+- Branch: `feature/product-crud`
+- Proposed commit message: `feat(product): add owner-admin Product update`
+- Requirement IDs: REQ-F02, REQ-A02, REQ-A03, REQ-E01, REQ-S02, REQ-O02
+- Study modules: S-04, S-06, S-07, S-09, S-10
+- Audit items: AUD-03, AUD-05, AUD-07, AUD-08, AUD-13, AUD-16
+- Status: CI VERIFIED
+
+### Goal and boundary
+
+Add full-replacement `PUT /products/{id}` for the stored owner or an admin.
+`ProductAuthorizationService` checks ownership before the service mutates the
+document. The update DTO cannot change ownership. Owner/admin success, anonymous
+401, non-owner 403 with no mutation, invalid 400 and admin missing-Product 404
+are covered. Product deletion remains P9.4.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `ProductAuthorizationService.java` | Adds a repository-backed owner check for method security | Reject non-owners before update mutation |
+| `ProductService.java` | Adds full-replacement update logic | Keep persistence mutation and owner preservation out of the controller |
+| `ProductController.java` | Adds secured `PUT /products/{id}` | Expose the owner/admin update contract |
+| `ProductUpdateAuthorizationIntegrationTests.java` | Tests owner/admin success, spoofed-owner resistance, 401, 403/no mutation, 400 and 404 | Prove authorization, validation and persistence behavior through MockMvc and MongoDB |
+| `PLAN.md`, `README.md`, study/audit docs | Record P9.3 scope, concepts, endpoint usage and local evidence | Keep requirements and auditor instructions traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `ProductUpdateAuthorizationIntegrationTests` | Exercise Product update authorization and failure paths | Exit 0; `BUILD SUCCESS`; 6 tests passed; Maven time 4.627 seconds |
+| Focused Product create/read/update/authorization suite | Confirm P9.3 behavior and P9.1/P9.2/P7 regressions | Exit 0; `BUILD SUCCESS`; 18 tests, 0 failures/errors/skips; Maven time 5.186 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Run the full suite with owner/admin Product update | Exit 0; `BUILD SUCCESS`; 79 tests, 0 failures/errors/skips; Maven time 9.280 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2102 | Repeat verification for exact pushed commit `23e0c4a` | Passed; exact SHA verified; CI reported `success` |
+
+P9.3 is CI verified. Product deletion remains outside this increment.
+
+## 2026-07-17 â€” P9.4 â€” Owner/admin Product deletion
+
+- Branch: `feature/product-crud`
+- Proposed commit message: `feat(product): add owner-admin Product deletion`
+- Requirement IDs: REQ-F02, REQ-A02, REQ-A03, REQ-E01, REQ-O02
+- Study modules: S-04, S-07, S-09, S-10
+- Audit items: AUD-03, AUD-05, AUD-07, AUD-13, AUD-16
+- Status: CI VERIFIED
+
+### Goal and boundary
+
+Add owner/admin `DELETE /products/{id}` with `204 No Content`. Ownership is
+checked before deletion; non-owners receive 403 without mutation. Admin missing
+Products return 404, owner missing IDs return 403, and deleting one Product does
+not delete any other Product or User. HTTPS remains P10 work.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `ProductService.java` | Adds existence-checked Product deletion | Keep deletion narrow and map missing resources safely |
+| `ProductController.java` | Adds secured `DELETE /products/{id}` | Expose the owner/admin 204 contract |
+| `ProductDeletionAuthorizationIntegrationTests.java` | Tests owner/admin success, no cascade, 401, 403/no mutation and missing-resource behavior | Prove authorization and deletion boundaries through MockMvc and MongoDB |
+| `PLAN.md`, `README.md`, study/audit docs | Record P9.4 scope, endpoint usage, concepts and local evidence | Keep requirements and auditor instructions traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `ProductDeletionAuthorizationIntegrationTests` | Exercise Product delete authorization and missing-resource paths | Exit 0; `BUILD SUCCESS`; 6 tests passed; Maven time 4.994 seconds |
+| Focused Product CRUD/authorization suite | Confirm P9.4 behavior and P9.1–P9.3 regressions | Exit 0; `BUILD SUCCESS`; 24 tests, 0 failures/errors/skips; Maven time 5.394 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Run the full suite with Product deletion | Exit 0; `BUILD SUCCESS`; 85 tests, 0 failures/errors/skips; Maven time 9.731 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2104 | Repeat verification for exact pushed commit `6a0ee99` | Passed; exact SHA verified; CI reported `success` |
+
+P9.4 is CI verified. Product CRUD is complete; HTTPS and hardening remain P10.
+
+## 2026-07-17 â€” P10.1 â€” Local HTTPS profile
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `security(transport): add local HTTPS profile`
+- Requirement IDs: REQ-S05, REQ-O01
+- Study modules: S-12, S-10
+- Audit items: AUD-01, AUD-12, AUD-16
+- Status: CI VERIFIED (manual HTTPS behavior separately verified)
+
+### Goal and boundary
+
+Add an opt-in `https` Spring profile on port 8443. The profile reads a PKCS#12
+keystore path and password from environment variables, so private key material
+and passwords remain outside Git. Document disposable self-signed certificate
+generation and an explicit local `curl -k` call. Production trust, certificate
+issuance and broader hardening remain outside P10.1.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `src/main/resources/application-https.properties` | Configures opt-in TLS on 8443 with environment-supplied PKCS#12 settings | Keep normal HTTP startup unchanged while making local HTTPS reproducible |
+| `README.md` | Documents keytool generation, environment variables, startup and curl call | Give an auditor a safe repeatable local procedure |
+| `docs/STUDY_GUIDE.md` | Explains profiles, keystores, self-signed trust and `curl -k` limits | Connect the configuration to the TLS concepts |
+| `docs/AUDIT_PREP.md`, `PLAN.md` | Records D-07 and local HTTPS evidence boundary | Keep the transport decision and audit status traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `keytool -genkeypair` with temporary PKCS#12 path under `$env:TEMP` | Generate disposable self-signed local certificate | Exit 0; temporary keystore created outside the repository and removed after the test |
+| Packaged JAR with `--spring.profiles.active=https` | Bind TLS on port 8443 | Startup log selected `https`; local HTTPS listener responded |
+| `curl.exe -k -i https://localhost:8443/products` | Receive a real HTTPS API response | HTTP 200; `Content-Type: application/json`; body `[]` |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve all application behavior with the new resource | Exit 0; `BUILD SUCCESS`; 85 tests, 0 failures/errors/skips; Maven time 9.240 seconds |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2106 | Build and test exact pushed commit `2441690` | Passed; exact SHA verified; CI reported `success` |
+
+P10.1 is CI build-verified and manually HTTPS-verified. The manual certificate
+and TLS response evidence remains local by design.
+
+## 2026-07-17 — P10.2 — Local bind-address hardening
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `security(config): bind local server to loopback by default`
+- Requirement IDs: REQ-S02, REQ-S05, REQ-O01
+- Study modules: S-10, S-12
+- Audit items: AUD-01, AUD-12
+- Status: CI VERIFIED
+
+### Goal and boundary
+
+Make an ordinary local run listen on loopback by default, reducing accidental
+LAN exposure. `SERVER_ADDRESS` remains an explicit override for container or
+deployment environments. This increment does not claim firewall protection,
+change authorization, or alter the HTTPS certificate procedure.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `src/main/resources/application.properties` | Sets `server.address=${SERVER_ADDRESS:127.0.0.1}` | Make the safe local bind explicit while preserving an operator override |
+| `ApplicationNetworkConfigurationTests.java` | Verifies the default and override property resolution | Prevent accidental removal or inversion of the configuration boundary |
+| `README.md` | Documents loopback default, override and corrected HTTPS status | Keep operator instructions and security claims accurate |
+| `PLAN.md`, `docs/STUDY_GUIDE.md`, `docs/AUDIT_PREP.md` | Records the decision, concepts and evidence boundary | Keep P10 traceability synchronized |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `ApplicationNetworkConfigurationTests`, `ApplicationNetworkOverrideConfigurationTests` | Resolve loopback default and explicit `SERVER_ADDRESS` override | Exit 0; 2 tests passed; Maven time 4.024 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 87 tests, 0 failures/errors/skips; Maven time 11.005 seconds; no new compiler deprecation warning |
+| Gitea feature workflow run 2108 | Repeat verification for exact pushed commit `68890e1` | Passed; exact SHA verified; CI reported `success` |
+
+P10.2 is CI verified. The loopback default remains a local exposure boundary;
+an explicit `SERVER_ADDRESS` override still requires deployment network policy.
+
+## 2026-07-17 — P10.3 — Fail-closed secretless security
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `security(auth): deny protected routes without JWT secret`
+- Requirement IDs: REQ-A01, REQ-A02, REQ-S03, REQ-O01
+- Study modules: S-09, S-10
+- Audit items: AUD-04, AUD-05, AUD-15
+- Status: CI VERIFIED
+
+### Goal and boundary
+
+Keep public registration and Product reads usable when `JWT_SECRET` is absent,
+but never let that absence disable the web security filter. A deny-by-default
+filter chain returns 403 for protected routes. JWT-enabled behavior and role
+authorization remain unchanged when the decoder is configured.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `SecurityConfiguration.java` | Select a JWT chain when `JwtDecoder` exists and a deny-by-default chain otherwise | Fail closed without inventing or logging a signing secret |
+| `SecretlessSecurityIntegrationTests.java` | Tests protected-route denial and public registration validation without `JWT_SECRET` | Prove the security boundary through MockMvc |
+| `ApiErrorHandlingTests.java` | Disables filters for its test-only MVC controller | Keep error-handler tests focused on MVC validation rather than production authorization |
+| `README.md`, `PLAN.md`, study/audit docs | Explain secretless behavior and evidence | Keep the operational and audit contracts accurate |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `SecretlessSecurityIntegrationTests` | Deny protected User list and preserve public registration validation | Exit 0; 2 tests passed; Maven time 4.787 seconds |
+| `ApiErrorHandlingTests`, `SecretlessSecurityIntegrationTests` | Preserve error handling and new security behavior | Exit 0; 4 tests passed; Maven time 4.952 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 89 tests, 0 failures/errors/skips; Maven time 10.611 seconds; no new compiler deprecation warning |
+| Gitea feature workflow run 2110 | Repeat verification for exact pushed commit `e1728b8` | Passed; exact SHA verified; CI reported `success` |
+
+P10.3 is CI verified. Missing JWT configuration no longer disables the web
+security filter for protected routes.
+
+## 2026-07-17 — P10.4 — Security response-header evidence
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `test(security): verify standard response headers`
+- Requirement IDs: REQ-S02, REQ-S05, REQ-O01
+- Study modules: S-09, S-10, S-12
+- Audit items: AUD-12, AUD-15
+- Status: CI VERIFIED
+
+### Goal and boundary
+
+Verify Spring Security's existing `X-Content-Type-Options: nosniff` and
+`X-Frame-Options: DENY` defaults on both the JWT-enabled and secretless filter
+chains. Do not add redundant custom headers. HSTS remains an HTTPS-only manual
+concern and is not asserted on HTTP MockMvc responses.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `AuthControllerSecurityIntegrationTests.java` | Asserts standard headers on a JWT-enabled login response | Prove headers are present on the authenticated configuration |
+| `SecretlessSecurityIntegrationTests.java` | Asserts standard headers on a secretless denied response | Prove fail-closed configuration retains the same baseline headers |
+| `PLAN.md`, study/audit docs | Record header policy and evidence boundary | Keep the hardening review traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused JWT and secretless security tests | Verify both headers on both chains | Exit 0; 8 tests passed; Maven time 5.555 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 89 tests, 0 failures/errors/skips; Maven time 10.205 seconds; no new compiler deprecation warning |
+| Gitea feature workflow run 2112 | Repeat verification for exact pushed commit `d546012` | Passed; exact SHA verified; CI reported `success` |
+
+P10.4 is CI verified. Standard response-header defaults are now covered on both
+security filter chains; HSTS remains an HTTPS-only evidence item.
+
+## 2026-07-17 — P10.5 — HTTP MongoDB input-safety evidence
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `test(mongodb): verify HTTP input remains query data`
+- Requirement IDs: REQ-S02, REQ-S04, REQ-O01
+- Study modules: S-05, S-06, S-10
+- Audit items: AUD-08, AUD-11
+- Status: CI VERIFIED
+
+### Goal and boundary
+
+Complete the HTTP side of the MongoDB injection review without changing
+production query code. An operator-like email is rejected by DTO validation
+before persistence, and an operator-like Product path ID is passed through the
+derived `findById` path and returns the ordinary 404 response.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `UserRegistrationControllerIntegrationTests.java` | Tests operator-like email text receives 400 and writes nothing | Prove validation blocks unsafe input before repository access |
+| `ProductReadIntegrationTests.java` | Tests operator-like Product ID receives 404 | Prove path input remains a bound ID value |
+| `README.md`, `PLAN.md`, study/audit docs | Record the final P10 input-safety evidence | Keep the MongoDB review and operator guidance traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused User registration/Product read tests | Exercise both HTTP input boundaries | Exit 0; 10 tests passed; Maven time 5.086 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 91 tests, 0 failures/errors/skips; Maven time 9.423 seconds; no new compiler deprecation warning |
+| Gitea feature workflow run 2114 | Repeat verification for exact pushed commit `937ec83` | Passed; exact SHA verified; CI reported `success` |
+
+P10.5 is CI verified. AUD-11 now has repository and production-controller
+evidence for the reviewed MongoDB input paths.
+
+## 2026-07-17 — P10.6 — Final error/configuration hardening review
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `security(config): make error responses fail safe`
+- Requirement IDs: REQ-E01, REQ-E02, REQ-S03, REQ-O01
+- Study modules: S-07, S-10, S-12
+- Audit items: AUD-08, AUD-10, AUD-16
+- Status: CI VERIFIED
+
+### Goal and boundary
+
+Make Spring Boot's safe defaults for framework-generated unexpected error
+responses explicit. The settings suppress messages, stack traces and exception
+class names in client responses; they do not suppress server-side diagnostics.
+The increment also records the final P10 review of logs, error payloads,
+configuration, dependency declarations and security headers. It does not claim
+to be a dependency vulnerability scan or a production monitoring review.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `src/main/resources/application.properties` | Declares fail-safe error response settings | Prevent accidental disclosure if framework defaults change or are overridden |
+| `ApplicationErrorConfigurationTests.java` | Verifies the three resolved defaults | Keep the security configuration review executable |
+| `README.md` | Corrects the 92-test count and explains the error settings | Keep operator instructions and claims accurate |
+| `PLAN.md`, `docs/STUDY_GUIDE.md`, `docs/AUDIT_PREP.md` | Records P10.6 scope and evidence boundary | Keep the hardening review traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `ApplicationErrorConfigurationTests` | Resolve all three fail-safe error defaults | Exit 0; 1 test passed; Maven time 4.424 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 92 tests, 0 failures/errors/skips; Maven time 10.856 seconds; no new compiler deprecation warning |
+| Docker Compose MongoDB service | Supply disposable persistence for Spring integration tests | Container became healthy before verification and was stopped and removed afterward |
+| Gitea feature workflow run 2116 | Repeat verification for exact pushed commit `622589b` | Passed; exact SHA verified; CI reported `success` |
+
+P10.6 is CI verified. The final P10 review found no additional production code
+gap beyond the explicit fail-safe error configuration recorded above.
+
+## 2026-07-17 — P11.1 — Explicit anonymous controller methods
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `security(auth): annotate public controller methods`
+- Requirement IDs: REQ-Q03, REQ-A01, REQ-F04
+- Study modules: S-09, S-10
+- Audit items: AUD-04, AUD-06, AUD-15
+- Status: CI VERIFIED
+
+### Goal and boundary
+
+Close the explicit `@PermitAll` audit requirement by marking public User
+registration and Product read methods as intentionally anonymous. The existing
+request-level filter-chain matchers remain in place, so this increment documents
+the method boundary without broadening any endpoint access.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `UserController.java` | Adds `@PermitAll` to registration | Make public registration intent explicit at the method boundary |
+| `ProductController.java` | Adds `@PermitAll` to list and single-read methods | Make anonymous Product reads explicit and auditable |
+| `docs/AUDIT_PREP.md`, `PLAN.md`, `docs/STUDY_GUIDE.md` | Records annotation evidence and concept boundary | Keep the mandatory annotation traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `UserRegistrationControllerIntegrationTests`, `ProductReadIntegrationTests` | Exercise anonymous registration and Product list/read methods | Exit 0; 10 tests passed; Maven time 5.631 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 92 tests, 0 failures/errors/skips; Maven time 10.697 seconds; no new compiler deprecation warning |
+| Docker Compose MongoDB service | Supply disposable persistence for Spring integration tests | Container became healthy before verification and was stopped and removed afterward |
+| Gitea feature workflow run 2118 | Repeat verification for exact pushed commit `36b0c6d` | Passed; exact SHA verified; CI reported `success` |
+
+P11.1 is CI verified. The required `@PermitAll` evidence is now complete.
+
+## 2026-07-17 — P11.2 — Audit scenario reconciliation
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `docs(audit): reconcile verified scenarios`
+- Requirement IDs: REQ-F01, REQ-A01, REQ-F02, REQ-O01
+- Study modules: S-09, S-10, S-11
+- Audit items: AUD-01, AUD-02, AUD-04, AUD-05, AUD-07, AUD-16
+- Status: LOCALLY VERIFIED (documentation review; pending approved push and Gitea run)
+
+### Goal and boundary
+
+Bring the manual scenario register into agreement with the evidence already
+recorded for User CRUD, token failures and Product CRUD. Four duplicate stale
+`NOT IMPLEMENTED` rows are removed; the detailed rows with CI evidence remain.
+AUD-01 is deliberately left `PARTIAL` until a fresh-clone startup procedure is
+actually executed.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `docs/AUDIT_PREP.md` | Promotes AUD-02 and token-failure rows; removes duplicate stale Product rows | Prevent the audit register from contradicting verified evidence |
+| `PLAN.md`, `docs/STUDY_GUIDE.md` | Records P11.2 scope and the clean-clone boundary | Keep the handoff sequence explicit |
+
+### Verification
+
+| Check | Expected | Actual result |
+|---|---|---|
+| `git diff --check` | No whitespace errors in the documentation update | Passed |
+| Cross-check against existing Gitea evidence | Every promoted row names an existing production test/run | Passed; no application code changed |
+
+P11.2 is locally verified as a documentation reconciliation. AUD-01 remains
+the next evidence gap for the clean-clone increment.
+
+## 2026-07-17 — P11.3 — Clean-clone startup verification
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `docs(audit): record clean-clone startup`
+- Requirement IDs: REQ-O01, REQ-E02, REQ-S03
+- Study modules: S-01, S-03, S-10, S-12
+- Audit items: AUD-01, AUD-12, AUD-16
+- Status: LOCALLY VERIFIED (pending approved push and Gitea run)
+
+### Goal and boundary
+
+Execute the README startup procedure from a fresh disposable clone rather than
+the working directory. The clone was built, tested and packaged against a
+disposable Docker MongoDB service; its JAR then served the public Product read
+over loopback. No application source changed in this increment.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `docs/AUDIT_PREP.md` | Marks AUD-01 `AUDIT READY` with clean-clone evidence | Close the auditor startup gap with a reproducible result |
+| `PLAN.md`, `docs/STUDY_GUIDE.md` | Records P11.3 scope and evidence boundary | Keep the final handoff traceable |
+
+### Verification
+
+| Check | Expected | Actual result |
+|---|---|---|
+| Fresh clone of `security/transport-hardening` | Obtain pushed source without working-tree state | Clone completed at commit `4ea38b5` in a disposable TEMP path |
+| Complete Maven `clean verify` in the clone | Build and test the clean checkout | Exit 0; `BUILD SUCCESS`; 92 tests, 0 failures/errors/skips; Maven time 13.050 seconds |
+| Packaged JAR `GET /products` | Receive a real public response over loopback | HTTP 200; `Content-Type: application/json`; body `[]`; standard security headers present |
+| Cleanup | Leave no temporary process, container, network or clone | Java process stopped; Compose service/network removed; clone deleted |
+
+P11.3 is locally verified. AUD-01 is now `AUDIT READY`; final P11 closure still
+requires the approved documentation push and verification on `main`.
+
+## 2026-07-17 — P11.4 — Final audit-handoff evidence
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `docs(audit): finalize handoff evidence`
+- Requirement IDs: REQ-O01, REQ-O02, REQ-S05
+- Study modules: S-10, S-11, S-12
+- Audit items: AUD-01, AUD-12, AUD-16
+- Status: LOCALLY VERIFIED (pending approved push and main-branch CI)
+
+### Goal and boundary
+
+Finalize the feature-branch audit register after P11.1–P11.3. AUD-12 is marked
+`AUDIT READY` because the documented disposable HTTPS procedure was executed;
+AUD-16 now includes every P11 feature/documentation workflow. This increment
+does not pretend that a feature branch is `main` or that a merge has occurred.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `docs/AUDIT_PREP.md` | Promotes HTTPS evidence and records P11 workflow runs | Make the final evidence boundary explicit |
+| `PLAN.md`, `docs/STUDY_GUIDE.md` | Records P11.4 and the main-branch gate | Prevent an unverified completion claim |
+
+### Verification
+
+| Check | Expected | Actual result |
+|---|---|---|
+| `git diff --check` | No whitespace errors in the handoff update | Passed |
+| Gitea runs 2118, 2119, 2121 and 2122 | P11 feature/documentation commits pass CI | All completed with `success` for their exact SHAs |
+| Feature branch status | Local and remote refs agree | Verified before this documentation update; main merge remains pending |
+
+P11.4 is locally verified. P11 can close only after this approved documentation
+commit is pushed, the branch is manually merged to `main`, and the resulting
+`main` CI run passes.

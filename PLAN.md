@@ -22,8 +22,8 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 
 ## Current state
 
-- Active phase: **P6 — Token authentication**
-- Active increment: **P6.1 — Credential verification foundation**
+- Active phase: **P9 — Product CRUD and ownership**
+- Active increment: **P9.4 — Owner/admin Product deletion**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -47,8 +47,8 @@ These decisions affect later phases and must not be invented silently.
 | D-04 | Endpoint contract, PUT/PATCH policy and response shapes | P4 | APPROVED — `/users`, `/products` and `/auth/login`; PUT fully replaces client-writable fields and PATCH is omitted; POST returns 201, GET/PUT 200 and DELETE 204; list responses are arrays; errors use RFC 9457 Problem Details; request DTOs exclude role/ownership and responses exclude password data |
 | D-05 | Authorization and ownership matrix | P6 | APPROVED — registration and login are public; Product reads are public; Product writes require the authenticated owner or admin; User reads/updates are self or admin; User listing is admin-only; public JSON cannot choose role/ownership; initial-admin bootstrap remains separate, opt-in and disabled by default; deletion consequences remain D-08 |
 | D-06 | Token format, signing strategy, expiry and secret source | P6 | APPROVED — signed HS256 JWT; 15-minute expiry; `sub`, `role`, `iat` and `exp` claims; Bearer transport; secret comes from environment `JWT_SECRET`; no refresh token or revocation in P6 |
-| D-07 | Local HTTPS profile and certificate-generation procedure | P10 | OPEN |
-| D-08 | User deletion/product ownership behavior | P8 | OPEN |
+| D-07 | Local HTTPS profile and certificate-generation procedure | P10 | APPROVED — `https` profile on port 8443, PKCS#12 keystore supplied through environment variables, self-signed certificate for local testing |
+| D-08 | User deletion/product ownership behavior | P8 | APPROVED — reject deletion with 409 while owned Products exist; delete only Users with no owned Products; no cascade or orphaning |
 
 Record an approved decision in the relevant learning-log entry and update the
 corresponding audit table. Do not create a separate architecture system unless
@@ -204,9 +204,8 @@ completed; earlier phases may prepare supporting code.
   approved initial-admin design is a later, separate, opt-in environment-based
   bootstrap that is disabled by default, uses the same encoder, exposes no
   committed/logged secret and refuses to silently promote an existing user.
-- D-05 is approved; D-08 still owns deletion consequences. When web security is
-  introduced, registration and login must remain explicitly public and covered
-  by anonymous-access tests.
+- D-05 and D-08 are approved. When web security is introduced, registration and
+  login must remain explicitly public and covered by anonymous-access tests.
 - Do not create an endpoint that can store a plaintext password, even temporarily.
 - Exit gate: tests prove stored passwords are encoded and responses/logs never
   contain plaintext or encoded passwords.
@@ -219,8 +218,16 @@ completed; earlier phases may prepare supporting code.
 - D-05 and D-06 are approved before implementation.
 - P6.1: login DTO contract, credential verification and one safe
   invalid-credentials failure; HTTP 401 mapping is added with the endpoint later.
-- P6.2: token service and expiry/claims tests.
-- P6.3: authentication filter/provider and protected-request tests.
+- P6.1 commit `f422c4a` passed feature-branch run 2050; PR #10 merged it into
+  `main` as `0dd4f443`, and merged-main run 2052 passed.
+- P6.2 adds only the conditional HS256 token encoder/service, 15-minute claims
+  and signature/expiry tests. `/auth/login`, HTTP 401 mapping and filters remain
+  P6.3 work.
+- P6.2 commit `752d787` passed feature-branch Gitea run 2053.
+- P6.3 adds the public `/auth/login` exchange, generic HTTP 401 mapping,
+  stateless bearer-token verification and protected-request tests. Role and
+  ownership authorization remain P7 work.
+- P6.3 commit `58b6923` passed feature-branch Gitea run 2055.
 - Exit gate: valid tokens authenticate; missing, malformed, invalid and expired
   tokens behave as documented without leaking secrets.
 
@@ -233,6 +240,10 @@ completed; earlier phases may prepare supporting code.
   exposes them; this is an explicit exception to “authenticated APIs only.”
 - Use `@EnableWebSecurity`, `@EnableMethodSecurity`, `@PermitAll`, `@PreAuthorize`
   and `@PostAuthorize` only in meaningful, tested locations.
+- P7.1 adds the role-claim-to-authority converter, enables method security and
+  verifies the approved 401/403, role and ownership behavior with a test-only
+  probe. Real User/Product controller annotations remain P8/P9 work.
+- P7.1 commit `c74ec96` passed Gitea feature-branch run 2058.
 - Exit gate: 401/403/public-access tests pass and annotation evidence is recorded.
 
 ### P8 — User CRUD vertical slice
@@ -240,7 +251,17 @@ completed; earlier phases may prepare supporting code.
 - Suggested branch: `feature/user-crud`.
 - Implement controller -> service -> repository behavior with approved self/admin
   rules, DTOs and error handling.
-- Decide deletion consequences through D-08 before delete behavior is added.
+- P8.1 adds `GET /users` for admins and `GET /users/{id}` for the subject or an
+  admin, including safe 404 handling. User update/delete remain later P8 work.
+- P8.1 commit `9fdf53e` passed Gitea feature-branch run 2060.
+- P8.2 adds full-replacement `PUT /users/{id}` for the subject or an admin,
+  preserving role/password data and translating duplicate emails to 409.
+- P8.2 commit `6347cd3` passed Gitea feature-branch run 2062.
+- P8.3 implements `DELETE /users/{id}` for the subject or an admin. It returns
+  409 when the User owns Products and 204 only when no owned Products exist.
+- P8.3 commit `7ec851c` passed Gitea feature-branch run 2094.
+- D-08 keeps deletion explicit and non-cascading: owned Products block the User
+  delete rather than being silently removed or orphaned.
 - Exit gate: create/read/update/delete success and failure scenarios pass; password
   data is absent from every response.
 
@@ -249,12 +270,44 @@ completed; earlier phases may prepare supporting code.
 - Suggested branch: `feature/product-crud`.
 - Implement public reads and protected writes using authenticated ownership rather
   than trusting a client-provided `userId`.
+- P9.1 adds anonymous `GET /products` and `GET /products/{id}` with safe 404
+  handling. Product writes remain later P9 work.
+- P9.1 commit `14d3f77` passed Gitea feature-branch run 2097.
+- P9.2 adds authenticated `POST /products`; the owner comes from the JWT
+  subject, never from request JSON. User and admin roles may create Products;
+  anonymous callers receive 401 and invalid bodies receive 400.
+- P9.2 commit `74fb877` passed Gitea feature-branch run 2099.
+- P9.3 adds full-replacement `PUT /products/{id}` for the owner or an admin;
+  ownership is checked before mutation and remains unchanged.
+- P9.3 commit `23e0c4a` passed Gitea feature-branch run 2102.
+- P9.4 adds owner/admin `DELETE /products/{id}` with 204 success, protected
+  missing-resource handling and no cascading deletion.
+- P9.4 commit `6a0ee99` passed Gitea feature-branch run 2104.
 - Exit gate: CRUD, not-found, validation, owner/non-owner/admin and anonymous-read
   scenarios pass.
 
 ### P10 — HTTPS and hardening
 
 - Suggested branch: `security/transport-hardening`.
+- P10.1 added the local `https` profile, environment-supplied PKCS#12 keystore
+  settings and reproducible certificate instructions.
+- P10.1 commit `2441690` passed Gitea feature-branch run 2106; HTTPS behavior
+  remains supported by the documented local manual smoke test.
+- P10.2 completed the loopback-by-default bind, explicit `SERVER_ADDRESS`
+  override and configuration evidence.
+- P10.2 commit `68890e1` passed Gitea feature-branch run 2108.
+- P10.3 keeps public routes available without `JWT_SECRET` while denying all
+  protected routes instead of disabling security.
+- P10.3 commit `e1728b8` passed Gitea feature-branch run 2110.
+- P10.4 verifies the standard security response headers on both JWT-enabled and
+  secretless filter chains without adding custom policy.
+- P10.4 commit `d546012` passed Gitea feature-branch run 2112.
+- P10.5 adds production-controller evidence that operator-like MongoDB input
+  remains data and cannot become an operator.
+- P10.5 commit `937ec83` passed Gitea feature-branch run 2114.
+- P10.6 makes fail-safe unexpected-error response settings explicit and records
+  the final P10 review of logs, error payloads, configuration and dependencies.
+- P10.6 commit `622589b` passed Gitea feature-branch run 2116.
 - Provide a local HTTPS profile and certificate-generation instructions without
   committing a private key or secret password.
 - Review MongoDB input paths, logs, error payloads, configuration, dependency
@@ -265,6 +318,15 @@ completed; earlier phases may prepare supporting code.
 ### P11 — Audit verification and handoff
 
 - Suggested branch: `docs/audit-handoff` unless fixes require feature branches.
+- P11.1 adds meaningful `@PermitAll` annotations to public registration and
+  Product read methods without changing the approved request-level policy.
+- P11.1 commit `36b0c6d` passed Gitea feature-branch run 2118.
+- P11.2 reconciles stale audit rows with existing User, token and Product CI
+  evidence; AUD-01 remains pending the clean-clone verification.
+- P11.3 verifies the README startup procedure from a disposable clean clone;
+  the packaged JAR returned HTTP 200 from `GET /products`.
+- P11.4 finalizes the audit-handoff evidence for the feature branch. The only
+  remaining gate is manual merge to `main` followed by successful `main` CI.
 - Run the complete automated suite and every manual scenario in
   `docs/AUDIT_PREP.md`.
 - Finish README setup, environment, HTTPS, endpoint and Postman/curl instructions.

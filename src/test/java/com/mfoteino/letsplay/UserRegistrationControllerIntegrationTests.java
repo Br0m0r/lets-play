@@ -133,6 +133,19 @@ class UserRegistrationControllerIntegrationTests {
 	}
 
 	@Test
+	void mongoOperatorLikeEmailIsRejectedBeforePersistence() throws Exception {
+		mockMvc.perform(post("/users")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"name":"Operator text","email":"{\\"$ne\\": null}","password":"operator-test-password"}
+						"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.errors.email").exists());
+
+		assertThat(userRepository.count()).isZero();
+	}
+
+	@Test
 	void malformedRegistrationReturnsSafeBadRequestWithoutWriting() throws Exception {
 		mockMvc.perform(post("/users")
 				.contentType(MediaType.APPLICATION_JSON)

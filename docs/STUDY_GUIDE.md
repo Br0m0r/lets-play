@@ -26,7 +26,7 @@ large generic textbook unrelated to the repository.
 | S-06 | DTOs, mapping and Bean Validation | P4 | PRACTISED |
 | S-07 | Exceptions and global HTTP error handling | P4 | PRACTISED |
 | S-08 | Passwords, authentication and tokens | P5/P6 | STUDY NEXT |
-| S-09 | Roles, authorities and ownership authorization | P6/P7 | STUDY NEXT |
+| S-09 | Roles, authorities and ownership authorization | P6/P7 | PRACTISED |
 | S-10 | JUnit, Mockito, MockMvc and integration tests | P1 onward | PRACTISED |
 | S-11 | Git branches, commits, PRs and Gitea Actions | P0/P2 | PRACTISED |
 | S-12 | HTTPS, TLS, certificates and secret handling | P10 | NOT STARTED |
@@ -136,6 +136,107 @@ Study: `@RestController`, `@RequestMapping`, mapping annotations, `@RequestBody`
 and controller responsibility boundaries.
 
 Readiness check: trace an HTTP request from JSON input to DTO to service and back.
+
+### P8.1 study notes
+
+- **Read boundary:** `UserController` maps `GET /users` and `GET /users/{id}`;
+  `UserService` performs repository lookups and maps documents to `UserResponse`.
+  The controller does not expose `UserDocument` or its password field.
+- **Authorization:** `@PreAuthorize` checks the role or JWT subject before the
+  service runs. Listing requires `admin`; a single-user read allows the matching
+  subject or `admin`. A valid but disallowed caller receives 403, while an absent
+  or invalid token receives 401.
+- **Expected missing data:** `UserNotFoundException` is translated by
+  `@RestControllerAdvice` into a stable 404 RFC 9457 Problem Detail. This is
+  different from authorization: a non-owner is rejected before lookup and does
+  not learn whether another user's record exists.
+- **Boundary:** P8.1 adds reads only. User updates and deletion, including the
+  open D-08 product-ownership consequence, remain later increments.
+
+### P8.2 study notes
+
+- **Full replacement:** `PUT /users/{id}` accepts the complete writable User
+  shape (`name` and `email`). The update DTO intentionally has no role or
+  password field, so a client cannot elevate itself or overwrite credentials.
+- **Safe uniqueness:** email input is normalized with `Locale.ROOT` before the
+  duplicate check and save. The MongoDB unique index remains the final race-safe
+  constraint; both early and save-time conflicts become the same 409 response.
+- **Authorization before mutation:** `@PreAuthorize` runs before `UserService`
+  loads or changes the record. A different authenticated user therefore receives
+  403 without learning whether the target exists.
+- **Boundary:** P8.2 does not implement deletion. D-08 still controls the
+  consequences for owned Products when a User is deleted.
+
+### P8.3 study notes
+
+- **D-08 decision:** a User with owned Products cannot be deleted. The API
+  returns 409 and leaves both collections unchanged; a User without Products
+  can be deleted with 204. This avoids silent cascade deletion and orphaned
+  ownership references.
+- **Repository existence query:** `existsByOwnerId` asks MongoDB only whether an
+  owned Product exists. It avoids loading or deleting Product documents and is a
+  derived Spring Data query rather than a raw client-built query.
+- **Deletion ordering:** the service verifies the User exists, checks ownership,
+  then deletes the User. Authorization runs before this service method, so a
+  non-owner receives 403 without learning deletion details.
+- **Boundary:** Product CRUD and Product write authorization remain P9 work.
+
+### P9.1 study notes
+
+- **Public read boundary:** `ProductController` exposes `GET /products` and
+  `GET /products/{id}` without a bearer token because Product reads are public
+  by D-05. Product writes will use authentication and ownership later.
+- **Response mapping:** `ProductService` maps `ProductDocument` instances to
+  `ProductResponse`; the persistence type is never returned directly.
+- **Missing resource:** `ProductNotFoundException` becomes a stable 404 Problem
+  Detail through the shared controller advice, just like missing Users.
+- **Transition lesson:** the old test-only `/products` probe was removed once the
+  production controller existed, preventing duplicate Spring MVC mappings while
+  retaining the anonymous-access assertion against the real endpoint.
+
+### P9.2 study notes
+
+- **Ownership trust boundary:** `ProductCreateRequest` contains only client-
+  writable fields. `ProductController` receives the authenticated principal and
+  passes `authentication.name` (the JWT `sub`) to `ProductService`; request JSON
+  cannot select `userId`.
+- **Create contract:** a successful `POST /products` returns `201 Created` and a
+  `Location` header for the generated Product ID. The service owns persistence
+  construction and maps the saved document back to `ProductResponse`.
+- **Role rule:** `@PreAuthorize("hasAnyRole('user', 'admin')")` permits both
+  approved roles while the security filter returns `401` before method security
+  for anonymous requests. Bean Validation returns a safe `400` before saving an
+  invalid request.
+- **Evidence boundary:** P9.2 tests prove creation and ownership locally;
+  update/delete and CI evidence remain later gates.
+
+### P9.3 study notes
+
+- **Authorization before mutation:** `ProductAuthorizationService.isOwner` checks
+  the stored owner in a `@PreAuthorize` expression. A non-owner is rejected
+  before `ProductService.update` changes or saves the document.
+- **Admin bypass:** the `hasRole('admin')` branch allows an admin to update any
+  existing Product; the service still preserves the stored owner because the
+  update DTO contains only name, description and price.
+- **Full replacement:** `PUT` requires every writable field through the existing
+  `ProductUpdateRequest` constraints. Invalid input is rejected at the MVC
+  boundary, and missing Products are translated to the shared 404 Problem Detail.
+- **Boundary:** P9.3 does not implement Product deletion; its owner/admin rule
+  and no-mutation behavior remain to be applied and tested in P9.4.
+
+### P9.4 study notes
+
+- **Deletion authorization:** Product deletion reuses the same pre-mutation owner
+  check as update. Admins bypass ownership; other authenticated users receive
+  `403` and the Product remains.
+- **No cascade:** `ProductService.delete` deletes only the identified Product.
+  It does not load or remove Users or any other Product, so the operation cannot
+  create the User-deletion/orphaning problem covered by D-08.
+- **HTTP contract:** successful deletion returns `204 No Content`; an admin
+  deleting a missing Product receives the shared 404 Problem Detail. A user
+  attempting a missing ID receives 403 because the authorization check does not
+  disclose resource existence.
+- **Boundary:** P9.4 completes Product CRUD; HTTPS and final hardening remain P10.
 
 ## S-05 — MongoDB and Spring Data MongoDB
 
@@ -469,6 +570,49 @@ Readiness check: explain why passwords are never decrypted during login.
   security filter or protect routes. Those changes belong to the next increments
   and must not be inferred from a service-only credential test.
 
+### P6.2 study notes
+
+- **JOSE dependency:** `spring-security-oauth2-jose` supplies Spring Security's
+  JWT encoder and Nimbus JOSE implementation. P6.2 uses it rather than writing
+  signing or parsing code manually.
+- **Claims and lifetime:** `JwtTokenService` issues an HS256 JWT with `sub`,
+  `role`, `iat` and `exp`. The fixed 15-minute lifetime is returned as
+  `expiresIn: 900` with `tokenType: Bearer`.
+- **Secret boundary:** `JwtTokenConfiguration` reads `jwt.secret`, which is
+  supplied from the environment as `JWT_SECRET` in deployment. It rejects fewer
+  than 32 UTF-8 bytes and has no committed fallback. Until the endpoint is added,
+  the encoder/service beans are conditional so existing development startup does
+  not silently invent a secret.
+- **Deterministic tests:** production uses `Clock.systemUTC`; the unit test uses
+  a fixed `Clock` and decodes the signed token with the matching test key. This
+  proves the signature, subject, role, issue time and expiry without printing the
+  token or key.
+- **Boundary:** P6.2 does not authenticate an HTTP request. `/auth/login`, the
+  401 mapping and bearer filter remain P6.3 work.
+
+### P6.3 study notes
+
+- **Login controller:** `AuthController` composes the existing credential
+  service with `JwtTokenService`; it returns only the token response and never
+  returns a user document or password field.
+- **401 versus 403:** `401 Unauthorized` means the request has no valid
+  authentication. `403 Forbidden` is a later authorization decision for a
+  recognized identity; P6.3 does not implement roles or ownership rules.
+- **Security filter chain:** `SecurityConfiguration` disables server-side
+  sessions for this stateless API, permits only registration and login
+  anonymously, and sends other requests through the JWT decoder. Invalid,
+  missing and expired bearer tokens are rejected before a protected controller
+  runs.
+- **Secretless startup (before P10.3):** The login controller and JWT-enabled
+  security beans activated only when `jwt.secret` was present. P10.3 keeps the
+  login controller conditional but adds a deny-by-default web security chain so
+  missing configuration cannot expose protected routes.
+- **Logging boundary:** `TokenResponse.toString()` redacts `accessToken`, and
+  the integration test captures logs to prove the issued JWT is not written.
+- **Test-only protected probe:** The protected route used by the integration
+  test exists only in test code. It proves filter behavior without adding an
+  artificial production resource before the real CRUD controllers exist.
+
 ## S-09 — Authorization
 
 Study: authentication versus authorization; roles and authorities; request-level
@@ -490,6 +634,121 @@ and identify where each rule is enforced and tested.
 - These are policy decisions, not proof of implementation. P7 will place the
   security annotations and filter rules and test anonymous, 401, 403, owner and
   admin paths.
+
+### P7.1 study notes
+
+- **Authentication versus authorization:** a valid JWT proves who the caller is;
+  authorization decides whether that caller may perform a particular operation.
+  Missing or invalid credentials produce 401. A valid user who lacks the required
+  authority produces 403.
+- **Role claim to authority:** the JWT contains `role=user` or `role=admin`.
+  `JwtAuthenticationConverter` maps that claim to `ROLE_user` or `ROLE_admin`,
+  which makes `hasRole('user')` and `hasRole('admin')` readable method rules.
+- **Method security:** `@EnableMethodSecurity` activates `@PreAuthorize` checks
+  before a method runs and `@PostAuthorize` checks after it returns. The P7.1
+  probe uses these annotations only in test code because production User/Product
+  CRUD controllers are scheduled for P8/P9.
+- **Ownership:** the authenticated identity comes from the JWT subject, not from
+  a client-selected role or owner field. The probe permits an owner and an admin,
+  and rejects another authenticated user.
+
+### P10.3 study notes
+
+- **Fail closed:** a missing `JWT_SECRET` must not silently remove the security
+  filter. The secretless filter chain permits only the deliberately public
+  registration/login paths and Product reads; every other request is denied with
+  403.
+- **Conditional beans:** the JWT-enabled chain is selected when a `JwtDecoder`
+  exists. When it does not, the separate deny-by-default chain is selected. This
+  keeps local public smoke tests useful without exposing User CRUD.
+- **Test boundary:** `SecretlessSecurityIntegrationTests` proves the protected
+  User list is denied and public registration still reaches validation. JWT
+  issuance and role behavior remain covered by the secret-configured tests.
+
+### P10.4 study notes
+
+- **Framework defaults:** Spring Security writes `X-Content-Type-Options:
+  nosniff` and `X-Frame-Options: DENY` for responses from both filter chains.
+  These defaults protect content interpretation and prevent framing; the API
+  does not need a custom header policy for this increment.
+- **HSTS boundary:** Strict-Transport-Security is meaningful only on an HTTPS
+  response. Ordinary HTTP MockMvc requests must not be treated as evidence for
+  HSTS; P10.1's packaged HTTPS smoke test remains the transport evidence.
+- **Evidence:** JWT login and secretless denial tests assert both standard
+  headers, covering the two runtime security configurations.
+
+### P10.5 study notes
+
+- **Input boundary:** Bean Validation rejects an operator-like email before the
+  registration service can query or write MongoDB. A Product path ID reaches a
+  Spring Data `findById` call as a String and a missing value becomes the normal
+  404 response.
+- **Derived-query safety:** Spring Data repositories bind method arguments as
+  values; a string such as `{"$ne": null}` is not parsed as MongoDB operators.
+  The repository test and these production-controller tests cover different
+  boundaries.
+- **Evidence boundary:** These tests prove the selected HTTP paths do not turn
+  client text into query syntax. They do not claim that every future query or
+  deployment input has been reviewed automatically.
+
+### P10.6 study notes
+
+- **Fail-safe error responses:** `server.error.include-message=never`,
+  `server.error.include-stacktrace=never` and
+  `server.error.include-exception=false` keep framework-generated unexpected
+  errors from disclosing implementation details to clients. The settings are
+  explicit configuration, not a claim that server-side diagnostics should be
+  disabled.
+- **Configuration evidence:** `ApplicationErrorConfigurationTests` resolves
+  the application properties through Spring's `Environment`. This proves the
+  intended defaults are loaded; a future deployed error-monitoring setup still
+  needs its own operational verification.
+- **Dependency review:** P10's review found only the dependencies declared in
+  `pom.xml` for MongoDB, MVC/validation, Spring Security JWT support and tests.
+  A dependency list is not a vulnerability scan; upgrades and CVE review remain
+  operational maintenance outside this increment.
+
+### P11.1 study notes
+
+- **`@PermitAll`:** This method-security annotation documents that a controller
+  method is intentionally callable without an authenticated principal. The
+  HTTP filter chain still has to permit the request path; the annotation does
+  not replace request-level security configuration.
+- **Evidence:** `UserController.register` and the public Product read methods
+  carry `@PermitAll`, while their production HTTP tests prove anonymous calls
+  still reach the intended method and return the documented response.
+
+### P11.2 study notes
+
+- **Audit reconciliation:** An audit register is evidence bookkeeping, not a
+  second test suite. A stale `NOT IMPLEMENTED` row must be replaced only when a
+  named test and CI run already prove that exact behavior; duplicate rows should
+  be removed rather than left to contradict the detailed scenario rows.
+- **Remaining boundary:** AUD-01 still requires a clean-clone startup check.
+  Existing CI and local builds prove the current checkout, but they do not by
+  themselves prove that an auditor can reproduce the README procedure from a
+  fresh clone.
+
+### P11.3 study notes
+
+- **Clean-clone evidence:** Building and starting a disposable clone checks the
+  operator-facing path—repository contents, wrapper-compatible Maven project,
+  packaged JAR, environment configuration and MongoDB startup—as one sequence.
+  It is stronger than rerunning tests in the already-working directory because
+  generated files or uncommitted local state cannot satisfy the check.
+- **Boundary:** The clean-clone smoke call proves the documented public HTTP
+  response and loopback bind. It does not turn the local self-signed HTTPS
+  procedure into a trusted production certificate check.
+
+### P11.4 study notes
+
+- **Audit-ready versus CI-verified:** `CI VERIFIED` means an automated workflow
+  passed for a pushed commit. `AUDIT READY` additionally means the auditor has
+  a documented reproduction path and the required local/manual boundary has
+  been exercised. A final handoff must preserve both kinds of evidence.
+- **Main-branch gate:** A successful feature-branch run does not prove that the
+  eventual merged `main` ref contains the same result. The merge and its
+  resulting `main` workflow must be checked before declaring P11 complete.
 
 ## S-10 — Testing
 
@@ -609,3 +868,32 @@ what HTTPS protects and what it does not.
 
 Readiness check: run the documented local HTTPS procedure without committing a
 private key or keystore password.
+
+### P10.1 study notes
+
+- **Profile boundary:** `application-https.properties` is opt-in; normal startup
+  remains HTTP on port 8080, while `--spring.profiles.active=https` selects local
+  TLS on port 8443.
+- **Keystore and key:** a PKCS#12 keystore contains the private key and
+  certificate. Its path and password come from `HTTPS_KEYSTORE_PATH` and
+  `HTTPS_KEYSTORE_PASSWORD`; neither is stored in Git.
+- **Trust:** the documented certificate is self-signed and valid only for local
+  learning. `curl -k` disables certificate trust verification for that explicit
+  test; it must not be copied into a production client policy.
+- **Evidence boundary:** the packaged JAR returned HTTP 200 from
+  `https://localhost:8443/products` with the temporary certificate. This proves
+  local TLS startup and routing, not public certificate trust or production
+  hardening.
+
+### P10.2 study notes
+
+- **Bind address:** `server.address` controls which network interfaces accept
+  HTTP connections. The local default is `127.0.0.1` (loopback), so a normal
+  development run is reachable from the same computer but not the LAN.
+- **Explicit override:** `SERVER_ADDRESS` is an operator choice for containers
+  or deployments that need another interface, such as `0.0.0.0`. An override is
+  not a security boundary by itself; deployment firewall and network policy still
+  matter.
+- **Evidence boundary:** `ApplicationNetworkConfigurationTests` proves Spring's
+  property resolution for the safe default and the explicit override. It does
+  not claim that a firewall or production network is configured.

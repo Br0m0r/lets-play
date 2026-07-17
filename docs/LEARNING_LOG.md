@@ -1956,7 +1956,7 @@ security filter for protected routes.
 - Requirement IDs: REQ-S02, REQ-S05, REQ-O01
 - Study modules: S-09, S-10, S-12
 - Audit items: AUD-12, AUD-15
-- Status: LOCALLY VERIFIED (pending commit and CI)
+- Status: CI VERIFIED
 
 ### Goal and boundary
 
@@ -1979,5 +1979,7 @@ concern and is not asserted on HTTP MockMvc responses.
 |---|---|---|
 | Focused JWT and secretless security tests | Verify both headers on both chains | Exit 0; 8 tests passed; Maven time 5.555 seconds |
 | Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 89 tests, 0 failures/errors/skips; Maven time 10.205 seconds; no new compiler deprecation warning |
+| Gitea feature workflow run 2112 | Repeat verification for exact pushed commit `d546012` | Passed; exact SHA verified; CI reported `success` |
 
-P10.4 is locally verified; commit, push and Gitea verification remain.
+P10.4 is CI verified. Standard response-header defaults are now covered on both
+security filter chains; HSTS remains an HTTPS-only evidence item.

@@ -299,8 +299,9 @@ completed; earlier phases may prepare supporting code.
 - P10.3 keeps public routes available without `JWT_SECRET` while denying all
   protected routes instead of disabling security.
 - P10.3 commit `e1728b8` passed Gitea feature-branch run 2110.
-- P10.4 is the active increment: verify the standard security response headers
-  on both JWT-enabled and secretless filter chains without adding custom policy.
+- P10.4 verifies the standard security response headers on both JWT-enabled and
+  secretless filter chains without adding custom policy.
+- P10.4 commit `d546012` passed Gitea feature-branch run 2112.
 - Provide a local HTTPS profile and certificate-generation instructions without
   committing a private key or secret password.
 - Review MongoDB input paths, logs, error payloads, configuration, dependency

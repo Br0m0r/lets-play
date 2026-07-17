@@ -603,9 +603,10 @@ Readiness check: explain why passwords are never decrypted during login.
   anonymously, and sends other requests through the JWT decoder. Invalid,
   missing and expired bearer tokens are rejected before a protected controller
   runs.
-- **Secretless startup:** The login controller and web security configuration
-  activate only when `jwt.secret` is present. This keeps existing development
-  startup usable without silently inventing a signing key.
+- **Secretless startup (before P10.3):** The login controller and JWT-enabled
+  security beans activated only when `jwt.secret` was present. P10.3 keeps the
+  login controller conditional but adds a deny-by-default web security chain so
+  missing configuration cannot expose protected routes.
 - **Logging boundary:** `TokenResponse.toString()` redacts `accessToken`, and
   the integration test captures logs to prove the issued JWT is not written.
 - **Test-only protected probe:** The protected route used by the integration
@@ -650,6 +651,19 @@ and identify where each rule is enforced and tested.
 - **Ownership:** the authenticated identity comes from the JWT subject, not from
   a client-selected role or owner field. The probe permits an owner and an admin,
   and rejects another authenticated user.
+
+### P10.3 study notes
+
+- **Fail closed:** a missing `JWT_SECRET` must not silently remove the security
+  filter. The secretless filter chain permits only the deliberately public
+  registration/login paths and Product reads; every other request is denied with
+  403.
+- **Conditional beans:** the JWT-enabled chain is selected when a `JwtDecoder`
+  exists. When it does not, the separate deny-by-default chain is selected. This
+  keeps local public smoke tests useful without exposing User CRUD.
+- **Test boundary:** `SecretlessSecurityIntegrationTests` proves the protected
+  User list is denied and public registration still reaches validation. JWT
+  issuance and role behavior remain covered by the secret-configured tests.
 
 ## S-10 — Testing
 

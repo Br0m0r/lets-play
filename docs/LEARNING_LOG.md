@@ -1911,3 +1911,38 @@ change authorization, or alter the HTTPS certificate procedure.
 
 P10.2 is CI verified. The loopback default remains a local exposure boundary;
 an explicit `SERVER_ADDRESS` override still requires deployment network policy.
+
+## 2026-07-17 — P10.3 — Fail-closed secretless security
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `security(auth): deny protected routes without JWT secret`
+- Requirement IDs: REQ-A01, REQ-A02, REQ-S03, REQ-O01
+- Study modules: S-09, S-10
+- Audit items: AUD-04, AUD-05, AUD-15
+- Status: LOCALLY VERIFIED (pending commit and CI)
+
+### Goal and boundary
+
+Keep public registration and Product reads usable when `JWT_SECRET` is absent,
+but never let that absence disable the web security filter. A deny-by-default
+filter chain returns 403 for protected routes. JWT-enabled behavior and role
+authorization remain unchanged when the decoder is configured.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `SecurityConfiguration.java` | Select a JWT chain when `JwtDecoder` exists and a deny-by-default chain otherwise | Fail closed without inventing or logging a signing secret |
+| `SecretlessSecurityIntegrationTests.java` | Tests protected-route denial and public registration validation without `JWT_SECRET` | Prove the security boundary through MockMvc |
+| `ApiErrorHandlingTests.java` | Disables filters for its test-only MVC controller | Keep error-handler tests focused on MVC validation rather than production authorization |
+| `README.md`, `PLAN.md`, study/audit docs | Explain secretless behavior and evidence | Keep the operational and audit contracts accurate |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `SecretlessSecurityIntegrationTests` | Deny protected User list and preserve public registration validation | Exit 0; 2 tests passed; Maven time 4.787 seconds |
+| `ApiErrorHandlingTests`, `SecretlessSecurityIntegrationTests` | Preserve error handling and new security behavior | Exit 0; 4 tests passed; Maven time 4.952 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 89 tests, 0 failures/errors/skips; Maven time 10.611 seconds; no new compiler deprecation warning |
+
+P10.3 is locally verified; commit, push and Gitea verification remain.

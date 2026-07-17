@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mfoteino.letsplay.user.api.UserCreateRequest;
 
 @SpringBootTest(properties = "logging.level.org.springframework.web.servlet.mvc.method.annotation=DEBUG")
-@AutoConfigureMockMvc(print = MockMvcPrint.NONE)
+@AutoConfigureMockMvc(addFilters = false, print = MockMvcPrint.NONE)
 @Import(ApiErrorHandlingTests.ValidationTestController.class)
 @ExtendWith(OutputCaptureExtension.class)
 class ApiErrorHandlingTests {

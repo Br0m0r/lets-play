@@ -2,6 +2,7 @@ package com.mfoteino.letsplay;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,9 @@ class SecretlessSecurityIntegrationTests {
 	@Test
 	void protectedUserListIsDeniedWithoutJwtSecret() throws Exception {
 		mockMvc.perform(get("/users"))
-				.andExpect(status().isForbidden());
+				.andExpect(status().isForbidden())
+				.andExpect(header().string("X-Content-Type-Options", "nosniff"))
+				.andExpect(header().string("X-Frame-Options", "DENY"));
 	}
 
 	@Test

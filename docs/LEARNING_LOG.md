@@ -1948,3 +1948,36 @@ authorization remain unchanged when the decoder is configured.
 
 P10.3 is CI verified. Missing JWT configuration no longer disables the web
 security filter for protected routes.
+
+## 2026-07-17 — P10.4 — Security response-header evidence
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `test(security): verify standard response headers`
+- Requirement IDs: REQ-S02, REQ-S05, REQ-O01
+- Study modules: S-09, S-10, S-12
+- Audit items: AUD-12, AUD-15
+- Status: LOCALLY VERIFIED (pending commit and CI)
+
+### Goal and boundary
+
+Verify Spring Security's existing `X-Content-Type-Options: nosniff` and
+`X-Frame-Options: DENY` defaults on both the JWT-enabled and secretless filter
+chains. Do not add redundant custom headers. HSTS remains an HTTPS-only manual
+concern and is not asserted on HTTP MockMvc responses.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `AuthControllerSecurityIntegrationTests.java` | Asserts standard headers on a JWT-enabled login response | Prove headers are present on the authenticated configuration |
+| `SecretlessSecurityIntegrationTests.java` | Asserts standard headers on a secretless denied response | Prove fail-closed configuration retains the same baseline headers |
+| `PLAN.md`, study/audit docs | Record header policy and evidence boundary | Keep the hardening review traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused JWT and secretless security tests | Verify both headers on both chains | Exit 0; 8 tests passed; Maven time 5.555 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 89 tests, 0 failures/errors/skips; Maven time 10.205 seconds; no new compiler deprecation warning |
+
+P10.4 is locally verified; commit, push and Gitea verification remain.

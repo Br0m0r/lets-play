@@ -665,6 +665,18 @@ and identify where each rule is enforced and tested.
   User list is denied and public registration still reaches validation. JWT
   issuance and role behavior remain covered by the secret-configured tests.
 
+### P10.4 study notes
+
+- **Framework defaults:** Spring Security writes `X-Content-Type-Options:
+  nosniff` and `X-Frame-Options: DENY` for responses from both filter chains.
+  These defaults protect content interpretation and prevent framing; the API
+  does not need a custom header policy for this increment.
+- **HSTS boundary:** Strict-Transport-Security is meaningful only on an HTTPS
+  response. Ordinary HTTP MockMvc requests must not be treated as evidence for
+  HSTS; P10.1's packaged HTTPS smoke test remains the transport evidence.
+- **Evidence:** JWT login and secretless denial tests assert both standard
+  headers, covering the two runtime security configurations.
+
 ## S-10 — Testing
 
 Study: unit/integration/controller/security tests; JUnit Jupiter; assertions; Mockito;

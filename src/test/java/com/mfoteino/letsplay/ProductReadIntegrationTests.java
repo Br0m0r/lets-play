@@ -70,6 +70,13 @@ class ProductReadIntegrationTests {
 				.andExpect(jsonPath("$.detail").value("Product was not found"));
 	}
 
+	@Test
+	void mongoOperatorLikeProductIdIsBoundAsData() throws Exception {
+		mockMvc.perform(get("/products/{id}", "{\"$ne\": null}"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.title").value("Product not found"));
+	}
+
 	private void seedProducts() {
 		productRepository.save(new ProductDocument("product-1", "Board Game", "A cooperative game", 20.0, "user-1"));
 		productRepository.save(new ProductDocument("product-2", "Card Game", "A quick game", 8.5, "user-2"));

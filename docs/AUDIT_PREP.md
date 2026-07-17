@@ -25,7 +25,7 @@ features are verified; do not mark planned behavior as complete.
 | AUD-08 | Submit invalid/malformed input and receive suitable 4XX | REQ-S02/E01 | P4 onward | CI VERIFIED | `UserController`; `ApiExceptionHandler`; validated request DTOs | Production-controller tests receive safe RFC 9457 400 responses for invalid fields and malformed JSON and a fixed 409 for duplicate normalized email; Gitea run 2031 passed for exact commit `d8fe9f1` |
 | AUD-09 | Confirm stored passwords are encoded | REQ-S01 | P5 | CI VERIFIED | `PasswordEncodingConfiguration`; `UserRegistrationService`; `UserRegistrationControllerIntegrationTests` | Real HTTP-to-MongoDB integration stores `{bcrypt}` data unequal to plaintext and `PasswordEncoder.matches` succeeds; Gitea run 2031 passed for exact commit `d8fe9f1` |
 | AUD-10 | Confirm password/hash is absent from responses/logs | REQ-S03 | P4/P5 | CI VERIFIED | `UserResponse`; `UserResponseMapper`; redacted request; production controller integration test | Production HTTP integration and packaged-network checks prove registration responses/logs contain neither plaintext nor stored hash; Gitea run 2031 passed for exact commit `d8fe9f1` |
-| AUD-11 | Review MongoDB query/input safety | REQ-S04 | P3/P10 | PARTIAL | `UserRepository`; `ProductRepository`; repository integration tests | Local verification and Gitea run 2005 prove derived queries bind constrained values and `{\"$ne\": null}` remains email text; later service/HTTP input paths and final P10 review remain pending |
+| AUD-11 | Review MongoDB query/input safety | REQ-S04 | P3/P10 | CI VERIFIED | `UserRepository`; `ProductRepository`; User/Product production controllers; repository integration tests | Repository and production-controller tests prove derived arguments and operator-like HTTP email/ID values remain data; Gitea run 2005 covers the repository boundary and P10.5 covers HTTP paths |
 | AUD-12 | Run and call the application over HTTPS | REQ-S05 | P10 | LOCALLY VERIFIED | `application-https.properties`; `README.md` | Temporary PKCS#12 certificate and packaged JAR returned HTTP 200 from `https://localhost:8443/products`; public trust and final hardening remain out of scope |
 | AUD-13 | Verify required data/controller/validation annotations | REQ-Q01/Q02/Q04 | P3/P4/P8/P9 | CI VERIFIED | `UserDocument`; `ProductDocument`; request DTO records; `UserController`; `ProductController` | Product create/update/delete mappings are CI verified in runs 2099, 2102 and 2104 |
 | AUD-14 | Verify `@Autowired` is used correctly | REQ-Q05 | P3 onward | CI VERIFIED | Constructors in `MongoConnectionIntegrationTests`, `UserRegistrationService` and `UserController` | Gitea run 2031 verifies constructor injection through the production registration controller and service |
@@ -158,6 +158,8 @@ expected status/body, actual result and date verified.
 | Local bind address | `127.0.0.1` by default; explicit `SERVER_ADDRESS` override | P10.2 | LOCALLY VERIFIED |
 | Missing JWT secret | Protected routes denied; public registration remains reachable | P10.3 | LOCALLY VERIFIED |
 | Security response headers | `nosniff` and `DENY` headers on JWT and secretless responses | P10.4 | LOCALLY VERIFIED |
+| Mongo operator-like email | 400 validation response; no User persisted | P10.5 | LOCALLY VERIFIED |
+| Mongo operator-like Product ID | 404 Product Problem Detail | P10.5 | LOCALLY VERIFIED |
 
 ## Audit explanation template
 

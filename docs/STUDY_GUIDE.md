@@ -677,6 +677,20 @@ and identify where each rule is enforced and tested.
 - **Evidence:** JWT login and secretless denial tests assert both standard
   headers, covering the two runtime security configurations.
 
+### P10.5 study notes
+
+- **Input boundary:** Bean Validation rejects an operator-like email before the
+  registration service can query or write MongoDB. A Product path ID reaches a
+  Spring Data `findById` call as a String and a missing value becomes the normal
+  404 response.
+- **Derived-query safety:** Spring Data repositories bind method arguments as
+  values; a string such as `{"$ne": null}` is not parsed as MongoDB operators.
+  The repository test and these production-controller tests cover different
+  boundaries.
+- **Evidence boundary:** These tests prove the selected HTTP paths do not turn
+  client text into query syntax. They do not claim that every future query or
+  deployment input has been reviewed automatically.
+
 ## S-10 — Testing
 
 Study: unit/integration/controller/security tests; JUnit Jupiter; assertions; Mockito;

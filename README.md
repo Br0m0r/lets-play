@@ -10,7 +10,7 @@ available.
 
 - Spring Boot 4.1.0 with a Java 21 compilation target.
 - Maven Wrapper-based build; a global Maven installation is not required.
-- A locally verified 89-test suite covering application, MongoDB, DTO, error,
+- A locally verified 91-test suite covering application, MongoDB, DTO, error,
   password-encoding, registration, login, bearer authentication and secured User
   CRUD behavior.
 - Gitea Actions workflow configured for pushes and pull requests.

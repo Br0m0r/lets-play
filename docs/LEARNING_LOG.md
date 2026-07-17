@@ -1983,3 +1983,36 @@ concern and is not asserted on HTTP MockMvc responses.
 
 P10.4 is CI verified. Standard response-header defaults are now covered on both
 security filter chains; HSTS remains an HTTPS-only evidence item.
+
+## 2026-07-17 — P10.5 — HTTP MongoDB input-safety evidence
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `test(mongodb): verify HTTP input remains query data`
+- Requirement IDs: REQ-S02, REQ-S04, REQ-O01
+- Study modules: S-05, S-06, S-10
+- Audit items: AUD-08, AUD-11
+- Status: LOCALLY VERIFIED (pending commit and CI)
+
+### Goal and boundary
+
+Complete the HTTP side of the MongoDB injection review without changing
+production query code. An operator-like email is rejected by DTO validation
+before persistence, and an operator-like Product path ID is passed through the
+derived `findById` path and returns the ordinary 404 response.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `UserRegistrationControllerIntegrationTests.java` | Tests operator-like email text receives 400 and writes nothing | Prove validation blocks unsafe input before repository access |
+| `ProductReadIntegrationTests.java` | Tests operator-like Product ID receives 404 | Prove path input remains a bound ID value |
+| `README.md`, `PLAN.md`, study/audit docs | Record the final P10 input-safety evidence | Keep the MongoDB review and operator guidance traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused User registration/Product read tests | Exercise both HTTP input boundaries | Exit 0; 10 tests passed; Maven time 5.086 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 91 tests, 0 failures/errors/skips; Maven time 9.423 seconds; no new compiler deprecation warning |
+
+P10.5 is locally verified; commit, push and Gitea verification remain.

@@ -1798,3 +1798,40 @@ are covered. Product deletion remains P9.4.
 | Gitea feature workflow run 2102 | Repeat verification for exact pushed commit `23e0c4a` | Passed; exact SHA verified; CI reported `success` |
 
 P9.3 is CI verified. Product deletion remains outside this increment.
+
+## 2026-07-17 â€” P9.4 â€” Owner/admin Product deletion
+
+- Branch: `feature/product-crud`
+- Proposed commit message: `feat(product): add owner-admin Product deletion`
+- Requirement IDs: REQ-F02, REQ-A02, REQ-A03, REQ-E01, REQ-O02
+- Study modules: S-04, S-07, S-09, S-10
+- Audit items: AUD-03, AUD-05, AUD-07, AUD-13, AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and boundary
+
+Add owner/admin `DELETE /products/{id}` with `204 No Content`. Ownership is
+checked before deletion; non-owners receive 403 without mutation. Admin missing
+Products return 404, owner missing IDs return 403, and deleting one Product does
+not delete any other Product or User. HTTPS remains P10 work.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `ProductService.java` | Adds existence-checked Product deletion | Keep deletion narrow and map missing resources safely |
+| `ProductController.java` | Adds secured `DELETE /products/{id}` | Expose the owner/admin 204 contract |
+| `ProductDeletionAuthorizationIntegrationTests.java` | Tests owner/admin success, no cascade, 401, 403/no mutation and missing-resource behavior | Prove authorization and deletion boundaries through MockMvc and MongoDB |
+| `PLAN.md`, `README.md`, study/audit docs | Record P9.4 scope, endpoint usage, concepts and local evidence | Keep requirements and auditor instructions traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `ProductDeletionAuthorizationIntegrationTests` | Exercise Product delete authorization and missing-resource paths | Exit 0; `BUILD SUCCESS`; 6 tests passed; Maven time 4.994 seconds |
+| Focused Product CRUD/authorization suite | Confirm P9.4 behavior and P9.1–P9.3 regressions | Exit 0; `BUILD SUCCESS`; 24 tests, 0 failures/errors/skips; Maven time 5.394 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Run the full suite with Product deletion | Exit 0; `BUILD SUCCESS`; 85 tests, 0 failures/errors/skips; Maven time 9.731 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+
+P9.4 is locally verified and awaits commit/push approval. Gitea evidence will be
+recorded after the approved push.

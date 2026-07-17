@@ -7,10 +7,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -54,5 +55,12 @@ public class ProductController {
 	@PreAuthorize("hasRole('admin') or @productAuthorizationService.isOwner(#id, authentication.name)")
 	public ProductResponse update(@PathVariable String id, @Valid @RequestBody ProductUpdateRequest request) {
 		return productService.update(id, request);
+	}
+
+	@DeleteMapping("/{id}")
+	@PreAuthorize("hasRole('admin') or @productAuthorizationService.isOwner(#id, authentication.name)")
+	public ResponseEntity<Void> delete(@PathVariable String id) {
+		productService.delete(id);
+		return ResponseEntity.noContent().build();
 	}
 }

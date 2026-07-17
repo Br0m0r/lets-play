@@ -224,6 +224,20 @@ Readiness check: trace an HTTP request from JSON input to DTO to service and bac
 - **Boundary:** P9.3 does not implement Product deletion; its owner/admin rule
   and no-mutation behavior remain to be applied and tested in P9.4.
 
+### P9.4 study notes
+
+- **Deletion authorization:** Product deletion reuses the same pre-mutation owner
+  check as update. Admins bypass ownership; other authenticated users receive
+  `403` and the Product remains.
+- **No cascade:** `ProductService.delete` deletes only the identified Product.
+  It does not load or remove Users or any other Product, so the operation cannot
+  create the User-deletion/orphaning problem covered by D-08.
+- **HTTP contract:** successful deletion returns `204 No Content`; an admin
+  deleting a missing Product receives the shared 404 Problem Detail. A user
+  attempting a missing ID receives 403 because the authorization check does not
+  disclose resource existence.
+- **Boundary:** P9.4 completes Product CRUD; HTTPS and final hardening remain P10.
+
 ## S-05 — MongoDB and Spring Data MongoDB
 
 Study: databases, collections, documents, BSON and `_id`; references versus

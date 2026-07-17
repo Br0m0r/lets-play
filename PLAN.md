@@ -23,7 +23,7 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 ## Current state
 
 - Active phase: **P9 — Product CRUD and ownership**
-- Active increment: **P9.3 — Owner/admin Product update**
+- Active increment: **P9.4 — Owner/admin Product deletion**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -280,6 +280,8 @@ completed; earlier phases may prepare supporting code.
 - P9.3 adds full-replacement `PUT /products/{id}` for the owner or an admin;
   ownership is checked before mutation and remains unchanged.
 - P9.3 commit `23e0c4a` passed Gitea feature-branch run 2102.
+- P9.4 adds owner/admin `DELETE /products/{id}` with 204 success, protected
+  missing-resource handling and no cascading deletion.
 - Exit gate: CRUD, not-found, validation, owner/non-owner/admin and anonymous-read
   scenarios pass.
 

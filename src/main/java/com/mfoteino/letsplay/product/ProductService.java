@@ -50,4 +50,9 @@ public class ProductService {
 		product.setPrice(request.price());
 		return ProductResponseMapper.fromDocument(productRepository.save(product));
 	}
+
+	public void delete(String id) {
+		productRepository.findById(id).orElseThrow(ProductNotFoundException::new);
+		productRepository.deleteById(id);
+	}
 }

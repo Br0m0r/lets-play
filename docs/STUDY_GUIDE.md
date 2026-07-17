@@ -785,3 +785,16 @@ private key or keystore password.
   `https://localhost:8443/products` with the temporary certificate. This proves
   local TLS startup and routing, not public certificate trust or production
   hardening.
+
+### P10.2 study notes
+
+- **Bind address:** `server.address` controls which network interfaces accept
+  HTTP connections. The local default is `127.0.0.1` (loopback), so a normal
+  development run is reachable from the same computer but not the LAN.
+- **Explicit override:** `SERVER_ADDRESS` is an operator choice for containers
+  or deployments that need another interface, such as `0.0.0.0`. An override is
+  not a security boundary by itself; deployment firewall and network policy still
+  matter.
+- **Evidence boundary:** `ApplicationNetworkConfigurationTests` proves Spring's
+  property resolution for the safe default and the explicit override. It does
+  not claim that a firewall or production network is configured.

@@ -3,13 +3,14 @@
 Let's Play is an educational Spring Boot REST API under incremental development.
 It currently exposes safe public User registration and token login, secured User
 CRUD, public Product reads, authenticated Product creation, owner/admin Product
-updates and Product deletion backed by MongoDB; HTTPS remains planned.
+updates and Product deletion backed by MongoDB; an opt-in local HTTPS profile is
+available.
 
 ## Current status
 
 - Spring Boot 4.1.0 with a Java 21 compilation target.
 - Maven Wrapper-based build; a global Maven installation is not required.
-- A locally verified 85-test suite covering application, MongoDB, DTO, error,
+- A locally verified 87-test suite covering application, MongoDB, DTO, error,
   password-encoding, registration, login, bearer authentication and secured User
   CRUD behavior.
 - Gitea Actions workflow configured for pushes and pull requests.
@@ -293,10 +294,8 @@ curl.exe -i -X DELETE 'http://localhost:8080/products/<product-id>' `
 Successful deletion returns `204 No Content`; it does not delete Users or other
 Products. Non-owners receive `403`, and missing Products return `404` for admins.
 
-This endpoint currently uses development HTTP because HTTPS belongs to P10. Do
-not expose it as a production service. HTTPS remains unimplemented, so AUD-01
-and the final hardening evidence remain
-partial.
+This endpoint uses development HTTP by default. The opt-in HTTPS profile is
+documented above; neither mode is a production deployment design.
 
 ## Configuration and security
 
@@ -307,14 +306,14 @@ development defaults to `mongodb://localhost:27017/lets_play`. For example:
 $env:MONGODB_URI = 'mongodb://localhost:27017/lets_play'
 ```
 
+The application binds to `127.0.0.1` by default so a local run is not exposed on
+the network. Set `SERVER_ADDRESS` explicitly when a container or deployment
+needs another interface, for example `$env:SERVER_ADDRESS = '0.0.0.0'`.
 The committed local and CI MongoDB instances are disposable development/test
-services without authentication. The local port is bound only to `127.0.0.1`, and
-CI exposes MongoDB only on the job's internal container network. This is not a
-production deployment design. Never commit a real MongoDB URI containing
-credentials. `JWT_SECRET` is the environment-only signing secret for the
-login/token feature; use a different secret outside local testing and never
-commit it. Product authorization is implemented; the HTTPS profile is intended
-only for local testing and P10 hardening review.
+services without authentication; CI exposes MongoDB only on the job's internal
+container network. Never commit a real MongoDB URI containing credentials.
+`JWT_SECRET` is the environment-only signing secret for the login/token feature;
+use a different secret outside local testing and never commit it.
 
 ## Project documentation
 

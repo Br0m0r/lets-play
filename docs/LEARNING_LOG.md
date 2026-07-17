@@ -1875,3 +1875,37 @@ issuance and broader hardening remain outside P10.1.
 
 P10.1 is CI build-verified and manually HTTPS-verified. The manual certificate
 and TLS response evidence remains local by design.
+
+## 2026-07-17 — P10.2 — Local bind-address hardening
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `security(config): bind local server to loopback by default`
+- Requirement IDs: REQ-S02, REQ-S05, REQ-O01
+- Study modules: S-10, S-12
+- Audit items: AUD-01, AUD-12
+- Status: LOCALLY VERIFIED (pending commit and CI)
+
+### Goal and boundary
+
+Make an ordinary local run listen on loopback by default, reducing accidental
+LAN exposure. `SERVER_ADDRESS` remains an explicit override for container or
+deployment environments. This increment does not claim firewall protection,
+change authorization, or alter the HTTPS certificate procedure.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `src/main/resources/application.properties` | Sets `server.address=${SERVER_ADDRESS:127.0.0.1}` | Make the safe local bind explicit while preserving an operator override |
+| `ApplicationNetworkConfigurationTests.java` | Verifies the default and override property resolution | Prevent accidental removal or inversion of the configuration boundary |
+| `README.md` | Documents loopback default, override and corrected HTTPS status | Keep operator instructions and security claims accurate |
+| `PLAN.md`, `docs/STUDY_GUIDE.md`, `docs/AUDIT_PREP.md` | Records the decision, concepts and evidence boundary | Keep P10 traceability synchronized |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `ApplicationNetworkConfigurationTests`, `ApplicationNetworkOverrideConfigurationTests` | Resolve loopback default and explicit `SERVER_ADDRESS` override | Exit 0; 2 tests passed; Maven time 4.024 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 87 tests, 0 failures/errors/skips; Maven time 11.005 seconds; no new compiler deprecation warning |
+
+P10.2 is locally verified; commit, push and Gitea verification remain.

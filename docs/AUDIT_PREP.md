@@ -15,7 +15,7 @@ features are verified; do not mark planned behavior as complete.
 
 | Audit ID | Auditor action/claim | Requirement | Planned phase | Status | Code evidence | Test/manual evidence |
 |---|---|---|---|---|---|---|
-| AUD-01 | Clone/start application and receive a response | REQ-O01 | P1/P11 | PARTIAL | `README.md`; `pom.xml`; `LetsPlayApplication`; `UserController`; `application-https.properties` | Packaged JAR has verified HTTP and local HTTPS responses; clean-clone and final production hardening procedures remain pending |
+| AUD-01 | Clone/start application and receive a response | REQ-O01 | P1/P11 | PARTIAL | `README.md`; `pom.xml`; `LetsPlayApplication`; `UserController`; `application.properties`; `application-https.properties` | Packaged JAR has verified HTTP and local HTTPS responses; P10.2 tests loopback default and explicit bind override; clean-clone and final production hardening procedures remain pending |
 | AUD-02 | Exercise all User CRUD operations | REQ-F01 | P8 | PARTIAL | `UserController`; `UserService`; `UserRegistrationService`; `UserRepository` | Production User create/list/get/update/delete operations are verified through HTTP, real MongoDB and Gitea run 2094; Product CRUD is tracked separately in AUD-03 |
 | AUD-03 | Exercise all Product CRUD operations | REQ-F02 | P9 | CI VERIFIED | `ProductController`; `ProductService`; `ProductRepository` | Production Product CRUD operations are verified through HTTP, MongoDB and Gitea run 2104 |
 | AUD-04 | Authenticate with a token | REQ-A01 | P6 | CI VERIFIED | `AuthController`; `JwtTokenService`; `SecurityConfiguration`; `JwtTokenConfiguration` | MockMvc integration tests prove login issuance, generic invalid-credential 401, missing/malformed/expired-token rejection, anonymous registration and valid bearer access; Gitea run 2055 passed for exact commit `58b6923` |
@@ -155,6 +155,7 @@ expected status/body, actual result and date verified.
 | Read/update/delete missing resource | 404 | P8/P9 | NOT IMPLEMENTED |
 | Password fields absent in responses | no password/hash field | P4/P5/P8 | CI VERIFIED |
 | HTTPS request | successful trusted/explicit local TLS call | P10 | LOCALLY VERIFIED |
+| Local bind address | `127.0.0.1` by default; explicit `SERVER_ADDRESS` override | P10.2 | LOCALLY VERIFIED |
 
 ## Audit explanation template
 

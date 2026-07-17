@@ -276,6 +276,7 @@ completed; earlier phases may prepare supporting code.
 - P9.2 adds authenticated `POST /products`; the owner comes from the JWT
   subject, never from request JSON. User and admin roles may create Products;
   anonymous callers receive 401 and invalid bodies receive 400.
+- P9.2 commit `74fb877` passed Gitea feature-branch run 2099.
 - Exit gate: CRUD, not-found, validation, owner/non-owner/admin and anonymous-read
   scenarios pass.
 

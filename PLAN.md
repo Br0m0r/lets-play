@@ -272,7 +272,7 @@ completed; earlier phases may prepare supporting code.
   than trusting a client-provided `userId`.
 - P9.1 adds anonymous `GET /products` and `GET /products/{id}` with safe 404
   handling. Product writes remain later P9 work.
-- P9.1 commit and CI evidence are pending review.
+- P9.1 commit `14d3f77` passed Gitea feature-branch run 2097.
 - Exit gate: CRUD, not-found, validation, owner/non-owner/admin and anonymous-read
   scenarios pass.
 

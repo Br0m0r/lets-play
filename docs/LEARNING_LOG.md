@@ -1690,7 +1690,7 @@ P8.3 is CI verified. Product CRUD remains outside this increment.
 - Requirement IDs: REQ-F02, REQ-F04, REQ-E01, REQ-O02
 - Study modules: S-04, S-05, S-07, S-09, S-10
 - Audit items: AUD-03, AUD-06, AUD-07, AUD-13, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and boundary
 
@@ -1718,6 +1718,6 @@ later P9 increments.
 | Focused `AuthorizationIntegrationTests` | Confirm the P7 authorization suite still passes with the production Product controller | Exit 0; `BUILD SUCCESS`; 5 tests passed; Maven time 5.025 seconds |
 | Complete Maven `clean verify -Dmaven.compiler.showDeprecation=true` | Run the full suite with public Product reads | Exit 0; `BUILD SUCCESS`; 69 tests, 0 failures/errors/skips; Maven time 9.943 seconds; no new deprecation warning |
 | `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2097 | Repeat verification for exact pushed commit `14d3f77` | Passed; exact SHA verified; CI reported `success` |
 
-P9.1 is locally verified and awaits commit/push approval. Gitea CI evidence will
-be recorded after the pushed commit. Product writes remain outside this increment.
+P9.1 is CI verified. Product writes remain outside this increment.

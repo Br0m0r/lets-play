@@ -2065,7 +2065,7 @@ gap beyond the explicit fail-safe error configuration recorded above.
 - Requirement IDs: REQ-Q03, REQ-A01, REQ-F04
 - Study modules: S-09, S-10
 - Audit items: AUD-04, AUD-06, AUD-15
-- Status: LOCALLY VERIFIED (pending approved push and Gitea run)
+- Status: CI VERIFIED
 
 ### Goal and boundary
 
@@ -2089,6 +2089,6 @@ the method boundary without broadening any endpoint access.
 | `UserRegistrationControllerIntegrationTests`, `ProductReadIntegrationTests` | Exercise anonymous registration and Product list/read methods | Exit 0; 10 tests passed; Maven time 5.631 seconds |
 | Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 92 tests, 0 failures/errors/skips; Maven time 10.697 seconds; no new compiler deprecation warning |
 | Docker Compose MongoDB service | Supply disposable persistence for Spring integration tests | Container became healthy before verification and was stopped and removed afterward |
+| Gitea feature workflow run 2118 | Repeat verification for exact pushed commit `36b0c6d` | Passed; exact SHA verified; CI reported `success` |
 
-P11.1 is locally verified. The approved commit, push and Gitea workflow result
-remain pending.
+P11.1 is CI verified. The required `@PermitAll` evidence is now complete.

@@ -320,6 +320,7 @@ completed; earlier phases may prepare supporting code.
 - Suggested branch: `docs/audit-handoff` unless fixes require feature branches.
 - P11.1 adds meaningful `@PermitAll` annotations to public registration and
   Product read methods without changing the approved request-level policy.
+- P11.1 commit `36b0c6d` passed Gitea feature-branch run 2118.
 - Run the complete automated suite and every manual scenario in
   `docs/AUDIT_PREP.md`.
 - Finish README setup, environment, HTTPS, endpoint and Postman/curl instructions.

@@ -2196,3 +2196,37 @@ does not pretend that a feature branch is `main` or that a merge has occurred.
 P11.4 is locally verified. P11 can close only after this approved documentation
 commit is pushed, the branch is manually merged to `main`, and the resulting
 `main` CI run passes.
+
+## 2026-07-17 — P11.5 — Merged-main closure
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `docs(audit): record merged-main closure`
+- Requirement IDs: REQ-O01, REQ-O02
+- Study modules: S-10, S-11
+- Audit items: AUD-01, AUD-16
+- Status: CI VERIFIED (main)
+
+### Goal and boundary
+
+Record the final handoff after PR #11 merged the completed P10/P11 work into
+`main`. The merge commit and its own workflow run are the closure evidence; this
+entry does not add features or imply that the optional bonus phases were done.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `README.md` | Identifies the 92-test suite as CI-verified on `main` | Align the operator-facing status with the final evidence |
+| `docs/AUDIT_PREP.md` | Adds merged-main run 2125 to AUD-16 | Tie CI evidence to the final ref |
+| `PLAN.md`, `docs/STUDY_GUIDE.md` | Closes the P11 gate and explains the boundary | Make the completion claim auditable |
+
+### Verification
+
+| Check | Expected | Actual result |
+|---|---|---|
+| PR #11 merge | Merge `security/transport-hardening` into `main` | Merged; commit `77ca05180edd2ecfb8eeec1957e218405e662cbe` |
+| Gitea main workflow run 2125 | Verify the exact merged `main` ref | Completed with `success` for `77ca051` |
+| Remote refs | Confirm final branch state | `main` points to `77ca051`; feature branch remains at `9c1edc4` |
+
+P11 is complete for the mandatory scope. Bonus phases B1/B2 remain intentionally
+unimplemented and outside the final handoff.

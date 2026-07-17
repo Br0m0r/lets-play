@@ -16,7 +16,7 @@ features are verified; do not mark planned behavior as complete.
 | Audit ID | Auditor action/claim | Requirement | Planned phase | Status | Code evidence | Test/manual evidence |
 |---|---|---|---|---|---|---|
 | AUD-01 | Clone/start application and receive a response | REQ-O01 | P1/P11 | PARTIAL | `README.md`; `pom.xml`; `LetsPlayApplication`; `UserController`; `application.properties`; `application-https.properties` | Packaged JAR has verified HTTP and local HTTPS responses; P10.2 tests loopback default and explicit bind override; clean-clone and final production hardening procedures remain pending |
-| AUD-02 | Exercise all User CRUD operations | REQ-F01 | P8 | PARTIAL | `UserController`; `UserService`; `UserRegistrationService`; `UserRepository` | Production User create/list/get/update/delete operations are verified through HTTP, real MongoDB and Gitea run 2094; Product CRUD is tracked separately in AUD-03 |
+| AUD-02 | Exercise all User CRUD operations | REQ-F01 | P8 | CI VERIFIED | `UserController`; `UserService`; `UserRegistrationService`; `UserRepository` | Production User create/list/get/update/delete operations are verified through HTTP, real MongoDB and Gitea run 2094; Product CRUD is tracked separately in AUD-03 |
 | AUD-03 | Exercise all Product CRUD operations | REQ-F02 | P9 | CI VERIFIED | `ProductController`; `ProductService`; `ProductRepository` | Production Product CRUD operations are verified through HTTP, MongoDB and Gitea run 2104 |
 | AUD-04 | Authenticate with a token | REQ-A01 | P6 | CI VERIFIED | `AuthController`; `JwtTokenService`; `SecurityConfiguration`; `JwtTokenConfiguration` | MockMvc integration tests prove login issuance, generic invalid-credential 401, missing/malformed/expired-token rejection, anonymous registration and valid bearer access; secretless startup denies protected routes; Gitea run 2055 passed for exact commit `58b6923` |
 | AUD-05 | Observe admin/user/ownership restrictions | REQ-A02/A03 | P7–P9 | CI VERIFIED | `SecurityConfiguration`; `AuthorizationIntegrationTests`; `ProductController`; `ProductAuthorizationService` | Gitea run 2104 proves Product owner/admin deletion, non-owner 403 and no mutation; Product create/update are covered by runs 2099/2102 |
@@ -113,10 +113,10 @@ expected status/body, actual result and date verified.
 | Duplicate registration | 409 Problem Detail | P5 | CI VERIFIED |
 | Invalid registration | 400 Problem Detail | P4/P5 | CI VERIFIED |
 | Successful login | 200 + token response | P6 | CI VERIFIED |
-| Incorrect password | 401 | P6 | NOT IMPLEMENTED |
+| Incorrect password | 401 | P6 | CI VERIFIED |
 | Missing token on protected route | 401 | P6/P7 | CI VERIFIED |
-| Malformed/invalid token | 401 | P6 | NOT IMPLEMENTED |
-| Expired token | 401 | P6 | NOT IMPLEMENTED |
+| Malformed/invalid token | 401 | P6 | CI VERIFIED |
+| Expired token | 401 | P6 | CI VERIFIED |
 | User attempts admin-only action | 403 | P7/P8 | LOCALLY VERIFIED |
 | Anonymous Product GET | 200 | P7/P9 | CI VERIFIED |
 | Anonymous Product list | 200 + Product response array | P9 | CI VERIFIED |
@@ -149,10 +149,6 @@ expected status/body, actual result and date verified.
 | Delete User with owned Products | 409; no deletion | P8 | CI VERIFIED |
 | Delete another User | 403 | P8 | CI VERIFIED |
 | Delete missing User | 404 Problem Detail | P8 | CI VERIFIED |
-| Create Product | 201 | P9 | NOT IMPLEMENTED |
-| Owner updates Product | 200 | P9 | NOT IMPLEMENTED |
-| Non-owner updates Product | 403 or approved concealment policy | P9 | NOT IMPLEMENTED |
-| Read/update/delete missing resource | 404 | P8/P9 | NOT IMPLEMENTED |
 | Password fields absent in responses | no password/hash field | P4/P5/P8 | CI VERIFIED |
 | HTTPS request | successful trusted/explicit local TLS call | P10 | LOCALLY VERIFIED |
 | Local bind address | `127.0.0.1` by default; explicit `SERVER_ADDRESS` override | P10.2 | LOCALLY VERIFIED |

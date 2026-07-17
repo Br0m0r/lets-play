@@ -2092,3 +2092,37 @@ the method boundary without broadening any endpoint access.
 | Gitea feature workflow run 2118 | Repeat verification for exact pushed commit `36b0c6d` | Passed; exact SHA verified; CI reported `success` |
 
 P11.1 is CI verified. The required `@PermitAll` evidence is now complete.
+
+## 2026-07-17 — P11.2 — Audit scenario reconciliation
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `docs(audit): reconcile verified scenarios`
+- Requirement IDs: REQ-F01, REQ-A01, REQ-F02, REQ-O01
+- Study modules: S-09, S-10, S-11
+- Audit items: AUD-01, AUD-02, AUD-04, AUD-05, AUD-07, AUD-16
+- Status: LOCALLY VERIFIED (documentation review; pending approved push and Gitea run)
+
+### Goal and boundary
+
+Bring the manual scenario register into agreement with the evidence already
+recorded for User CRUD, token failures and Product CRUD. Four duplicate stale
+`NOT IMPLEMENTED` rows are removed; the detailed rows with CI evidence remain.
+AUD-01 is deliberately left `PARTIAL` until a fresh-clone startup procedure is
+actually executed.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `docs/AUDIT_PREP.md` | Promotes AUD-02 and token-failure rows; removes duplicate stale Product rows | Prevent the audit register from contradicting verified evidence |
+| `PLAN.md`, `docs/STUDY_GUIDE.md` | Records P11.2 scope and the clean-clone boundary | Keep the handoff sequence explicit |
+
+### Verification
+
+| Check | Expected | Actual result |
+|---|---|---|
+| `git diff --check` | No whitespace errors in the documentation update | Passed |
+| Cross-check against existing Gitea evidence | Every promoted row names an existing production test/run | Passed; no application code changed |
+
+P11.2 is locally verified as a documentation reconciliation. AUD-01 remains
+the next evidence gap for the clean-clone increment.

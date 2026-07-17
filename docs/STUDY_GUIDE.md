@@ -718,6 +718,17 @@ and identify where each rule is enforced and tested.
   carry `@PermitAll`, while their production HTTP tests prove anonymous calls
   still reach the intended method and return the documented response.
 
+### P11.2 study notes
+
+- **Audit reconciliation:** An audit register is evidence bookkeeping, not a
+  second test suite. A stale `NOT IMPLEMENTED` row must be replaced only when a
+  named test and CI run already prove that exact behavior; duplicate rows should
+  be removed rather than left to contradict the detailed scenario rows.
+- **Remaining boundary:** AUD-01 still requires a clean-clone startup check.
+  Existing CI and local builds prove the current checkout, but they do not by
+  themselves prove that an auditor can reproduce the README procedure from a
+  fresh clone.
+
 ## S-10 — Testing
 
 Study: unit/integration/controller/security tests; JUnit Jupiter; assertions; Mockito;

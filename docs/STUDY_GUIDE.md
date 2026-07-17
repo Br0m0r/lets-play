@@ -691,6 +691,23 @@ and identify where each rule is enforced and tested.
   client text into query syntax. They do not claim that every future query or
   deployment input has been reviewed automatically.
 
+### P10.6 study notes
+
+- **Fail-safe error responses:** `server.error.include-message=never`,
+  `server.error.include-stacktrace=never` and
+  `server.error.include-exception=false` keep framework-generated unexpected
+  errors from disclosing implementation details to clients. The settings are
+  explicit configuration, not a claim that server-side diagnostics should be
+  disabled.
+- **Configuration evidence:** `ApplicationErrorConfigurationTests` resolves
+  the application properties through Spring's `Environment`. This proves the
+  intended defaults are loaded; a future deployed error-monitoring setup still
+  needs its own operational verification.
+- **Dependency review:** P10's review found only the dependencies declared in
+  `pom.xml` for MongoDB, MVC/validation, Spring Security JWT support and tests.
+  A dependency list is not a vulnerability scan; upgrades and CVE review remain
+  operational maintenance outside this increment.
+
 ## S-10 — Testing
 
 Study: unit/integration/controller/security tests; JUnit Jupiter; assertions; Mockito;

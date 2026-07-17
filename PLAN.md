@@ -305,6 +305,8 @@ completed; earlier phases may prepare supporting code.
 - P10.5 adds production-controller evidence that operator-like MongoDB input
   remains data and cannot become an operator.
 - P10.5 commit `937ec83` passed Gitea feature-branch run 2114.
+- P10.6 makes fail-safe unexpected-error response settings explicit and records
+  the final P10 review of logs, error payloads, configuration and dependencies.
 - Provide a local HTTPS profile and certificate-generation instructions without
   committing a private key or secret password.
 - Review MongoDB input paths, logs, error payloads, configuration, dependency

@@ -10,7 +10,7 @@ available.
 
 - Spring Boot 4.1.0 with a Java 21 compilation target.
 - Maven Wrapper-based build; a global Maven installation is not required.
-- A locally verified 91-test suite covering application, MongoDB, DTO, error,
+- A locally verified 92-test suite covering application, MongoDB, DTO, error,
   password-encoding, registration, login, bearer authentication and secured User
   CRUD behavior.
 - Gitea Actions workflow configured for pushes and pull requests.
@@ -64,7 +64,7 @@ $env:MONGODB_URI = 'mongodb://localhost:27017/lets_play_test'
 .\mvnw.cmd clean verify
 ```
 
-A successful current build reports 85 tests with no failures or errors and ends
+A successful current build reports 92 tests with no failures or errors and ends
 with `BUILD SUCCESS`. The suite includes a connection ping plus real repository
 and registration behavior; the ping alone proves only connectivity. Generated
 output is written under `target/` and is not committed.
@@ -316,6 +316,10 @@ container network. Never commit a real MongoDB URI containing credentials.
 use a different secret outside local testing and never commit it. If it is
 absent, public registration and Product reads remain available, but protected
 routes deny access rather than running without a security filter.
+Unexpected server errors do not include messages, stack traces or exception
+class names in the default HTTP error response. These fail-safe settings are
+declared explicitly in `application.properties` and covered by a configuration
+test; they do not replace server-side diagnostics and monitoring.
 
 ## Project documentation
 

@@ -2018,3 +2018,41 @@ derived `findById` path and returns the ordinary 404 response.
 
 P10.5 is CI verified. AUD-11 now has repository and production-controller
 evidence for the reviewed MongoDB input paths.
+
+## 2026-07-17 — P10.6 — Final error/configuration hardening review
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `security(config): make error responses fail safe`
+- Requirement IDs: REQ-E01, REQ-E02, REQ-S03, REQ-O01
+- Study modules: S-07, S-10, S-12
+- Audit items: AUD-08, AUD-10, AUD-16
+- Status: LOCALLY VERIFIED (pending approved push and Gitea run)
+
+### Goal and boundary
+
+Make Spring Boot's safe defaults for framework-generated unexpected error
+responses explicit. The settings suppress messages, stack traces and exception
+class names in client responses; they do not suppress server-side diagnostics.
+The increment also records the final P10 review of logs, error payloads,
+configuration, dependency declarations and security headers. It does not claim
+to be a dependency vulnerability scan or a production monitoring review.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `src/main/resources/application.properties` | Declares fail-safe error response settings | Prevent accidental disclosure if framework defaults change or are overridden |
+| `ApplicationErrorConfigurationTests.java` | Verifies the three resolved defaults | Keep the security configuration review executable |
+| `README.md` | Corrects the 92-test count and explains the error settings | Keep operator instructions and claims accurate |
+| `PLAN.md`, `docs/STUDY_GUIDE.md`, `docs/AUDIT_PREP.md` | Records P10.6 scope and evidence boundary | Keep the hardening review traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `ApplicationErrorConfigurationTests` | Resolve all three fail-safe error defaults | Exit 0; 1 test passed; Maven time 4.424 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 92 tests, 0 failures/errors/skips; Maven time 10.856 seconds; no new compiler deprecation warning |
+| Docker Compose MongoDB service | Supply disposable persistence for Spring integration tests | Container became healthy before verification and will be stopped after the review |
+
+P10.6 is locally verified. The approved push and Gitea workflow result remain
+pending.

@@ -63,7 +63,7 @@ $env:MONGODB_URI = 'mongodb://localhost:27017/lets_play_test'
 .\mvnw.cmd clean verify
 ```
 
-A successful current build reports 69 tests with no failures or errors and ends
+A successful current build reports 85 tests with no failures or errors and ends
 with `BUILD SUCCESS`. The suite includes a connection ping plus real repository
 and registration behavior; the ping alone proves only connectivity. Generated
 output is written under `target/` and is not committed.
@@ -122,6 +122,38 @@ Started LetsPlayApplication
 
 Stop the application with `Ctrl+C`, then run `docker compose down` when the local
 database is no longer needed.
+
+### Run the local HTTPS profile
+
+P10.1 adds an opt-in `https` profile on port `8443`. It expects a PKCS#12
+keystore path and password from the environment. Generate a disposable,
+self-signed certificate outside the repository:
+
+```powershell
+$keystorePath = Join-Path $env:TEMP 'lets-play-https.p12'
+keytool -genkeypair -alias lets-play -keyalg RSA -keysize 2048 -validity 1 `
+    -storetype PKCS12 -keystore $keystorePath -storepass changeit `
+    -keypass changeit -dname 'CN=localhost' -noprompt
+```
+
+Start MongoDB and the packaged application with the profile variables:
+
+```powershell
+$env:HTTPS_KEYSTORE_PATH = "file:$keystorePath"
+$env:HTTPS_KEYSTORE_PASSWORD = 'changeit'
+docker compose up --detach --wait
+java -jar .\target\lets-play-0.0.1-SNAPSHOT.jar --spring.profiles.active=https
+```
+
+Call it with `curl.exe -k` because the disposable certificate is not a trusted
+public certificate:
+
+```powershell
+curl.exe -k -i 'https://localhost:8443/products'
+```
+
+Never commit the generated `.p12` file or its password. This profile proves a
+reproducible local TLS call; it is not a production certificate or deployment.
 
 ## Calling the application
 
@@ -281,7 +313,8 @@ CI exposes MongoDB only on the job's internal container network. This is not a
 production deployment design. Never commit a real MongoDB URI containing
 credentials. `JWT_SECRET` is the environment-only signing secret for the
 login/token feature; use a different secret outside local testing and never
-commit it. Product authorization and HTTPS belong to later phases.
+commit it. Product authorization is implemented; the HTTPS profile is intended
+only for local testing and P10 hardening review.
 
 ## Project documentation
 

@@ -1835,3 +1835,42 @@ not delete any other Product or User. HTTPS remains P10 work.
 | Gitea feature workflow run 2104 | Repeat verification for exact pushed commit `6a0ee99` | Passed; exact SHA verified; CI reported `success` |
 
 P9.4 is CI verified. Product CRUD is complete; HTTPS and hardening remain P10.
+
+## 2026-07-17 â€” P10.1 â€” Local HTTPS profile
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `security(transport): add local HTTPS profile`
+- Requirement IDs: REQ-S05, REQ-O01
+- Study modules: S-12, S-10
+- Audit items: AUD-01, AUD-12, AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and boundary
+
+Add an opt-in `https` Spring profile on port 8443. The profile reads a PKCS#12
+keystore path and password from environment variables, so private key material
+and passwords remain outside Git. Document disposable self-signed certificate
+generation and an explicit local `curl -k` call. Production trust, certificate
+issuance and broader hardening remain outside P10.1.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `src/main/resources/application-https.properties` | Configures opt-in TLS on 8443 with environment-supplied PKCS#12 settings | Keep normal HTTP startup unchanged while making local HTTPS reproducible |
+| `README.md` | Documents keytool generation, environment variables, startup and curl call | Give an auditor a safe repeatable local procedure |
+| `docs/STUDY_GUIDE.md` | Explains profiles, keystores, self-signed trust and `curl -k` limits | Connect the configuration to the TLS concepts |
+| `docs/AUDIT_PREP.md`, `PLAN.md` | Records D-07 and local HTTPS evidence boundary | Keep the transport decision and audit status traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `keytool -genkeypair` with temporary PKCS#12 path under `$env:TEMP` | Generate disposable self-signed local certificate | Exit 0; temporary keystore created outside the repository and removed after the test |
+| Packaged JAR with `--spring.profiles.active=https` | Bind TLS on port 8443 | Startup log selected `https`; local HTTPS listener responded |
+| `curl.exe -k -i https://localhost:8443/products` | Receive a real HTTPS API response | HTTP 200; `Content-Type: application/json`; body `[]` |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve all application behavior with the new resource | Exit 0; `BUILD SUCCESS`; 85 tests, 0 failures/errors/skips; Maven time 9.240 seconds |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+
+P10.1 is locally verified and awaits commit/push approval. Gitea evidence will be
+recorded after the approved push.

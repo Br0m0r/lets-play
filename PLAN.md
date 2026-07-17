@@ -47,7 +47,7 @@ These decisions affect later phases and must not be invented silently.
 | D-04 | Endpoint contract, PUT/PATCH policy and response shapes | P4 | APPROVED — `/users`, `/products` and `/auth/login`; PUT fully replaces client-writable fields and PATCH is omitted; POST returns 201, GET/PUT 200 and DELETE 204; list responses are arrays; errors use RFC 9457 Problem Details; request DTOs exclude role/ownership and responses exclude password data |
 | D-05 | Authorization and ownership matrix | P6 | APPROVED — registration and login are public; Product reads are public; Product writes require the authenticated owner or admin; User reads/updates are self or admin; User listing is admin-only; public JSON cannot choose role/ownership; initial-admin bootstrap remains separate, opt-in and disabled by default; deletion consequences remain D-08 |
 | D-06 | Token format, signing strategy, expiry and secret source | P6 | APPROVED — signed HS256 JWT; 15-minute expiry; `sub`, `role`, `iat` and `exp` claims; Bearer transport; secret comes from environment `JWT_SECRET`; no refresh token or revocation in P6 |
-| D-07 | Local HTTPS profile and certificate-generation procedure | P10 | OPEN |
+| D-07 | Local HTTPS profile and certificate-generation procedure | P10 | APPROVED — `https` profile on port 8443, PKCS#12 keystore supplied through environment variables, self-signed certificate for local testing |
 | D-08 | User deletion/product ownership behavior | P8 | APPROVED — reject deletion with 409 while owned Products exist; delete only Users with no owned Products; no cascade or orphaning |
 
 Record an approved decision in the relevant learning-log entry and update the
@@ -289,6 +289,8 @@ completed; earlier phases may prepare supporting code.
 ### P10 — HTTPS and hardening
 
 - Suggested branch: `security/transport-hardening`.
+- P10.1 is the active increment: add the local `https` profile, environment-
+  supplied PKCS#12 keystore settings and reproducible certificate instructions.
 - Provide a local HTTPS profile and certificate-generation instructions without
   committing a private key or secret password.
 - Review MongoDB input paths, logs, error payloads, configuration, dependency

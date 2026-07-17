@@ -769,3 +769,19 @@ what HTTPS protects and what it does not.
 
 Readiness check: run the documented local HTTPS procedure without committing a
 private key or keystore password.
+
+### P10.1 study notes
+
+- **Profile boundary:** `application-https.properties` is opt-in; normal startup
+  remains HTTP on port 8080, while `--spring.profiles.active=https` selects local
+  TLS on port 8443.
+- **Keystore and key:** a PKCS#12 keystore contains the private key and
+  certificate. Its path and password come from `HTTPS_KEYSTORE_PATH` and
+  `HTTPS_KEYSTORE_PASSWORD`; neither is stored in Git.
+- **Trust:** the documented certificate is self-signed and valid only for local
+  learning. `curl -k` disables certificate trust verification for that explicit
+  test; it must not be copied into a production client policy.
+- **Evidence boundary:** the packaged JAR returned HTTP 200 from
+  `https://localhost:8443/products` with the temporary certificate. This proves
+  local TLS startup and routing, not public certificate trust or production
+  hardening.

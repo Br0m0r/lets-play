@@ -2,14 +2,14 @@
 
 Let's Play is an educational Spring Boot REST API under incremental development.
 It currently exposes safe public User registration and token login, secured User
-CRUD, and public Product reads backed by MongoDB; Product writes and HTTPS remain
-planned.
+CRUD, public Product reads and authenticated Product creation backed by MongoDB;
+remaining Product writes and HTTPS remain planned.
 
 ## Current status
 
 - Spring Boot 4.1.0 with a Java 21 compilation target.
 - Maven Wrapper-based build; a global Maven installation is not required.
-- A locally verified 69-test suite covering application, MongoDB, DTO, error,
+- A locally verified 73-test suite covering application, MongoDB, DTO, error,
   password-encoding, registration, login, bearer authentication and secured User
   CRUD behavior.
 - Gitea Actions workflow configured for pushes and pull requests.
@@ -20,8 +20,9 @@ planned.
   configured; protected requests require a valid token.
 - `GET /users` is admin-only. `GET /users/{id}` is available to that user or an
   admin; anonymous callers receive 401 and other authenticated users receive 403.
-- Product writes and HTTPS are not implemented yet; `GET /products` and
-  `GET /products/{id}` are public.
+- `GET /products` and `GET /products/{id}` are public. Authenticated users and
+  admins may create Products with `POST /products`; ownership comes from the
+  bearer token.
 
 This bootstrap is for local learning and verification, not production use.
 
@@ -224,9 +225,22 @@ curl.exe -i 'http://localhost:8080/products/<product-id>'
 
 Missing Products return `404 Product not found` as an RFC 9457 Problem Detail.
 
+Authenticated Product creation requires the bearer token returned by login:
+
+```powershell
+$productBody = @{ name = 'Board Game'; description = 'A cooperative game'; price = 20.0 } | ConvertTo-Json
+curl.exe -i -X POST 'http://localhost:8080/products' `
+    -H "Authorization: Bearer $accessToken" `
+    -H 'Content-Type: application/json' `
+    --data-binary $productBody
+```
+
+The server sets `userId` from the JWT subject; a client cannot choose another
+owner. Anonymous creation returns `401`, and invalid Product fields return `400`.
+
 This endpoint currently uses development HTTP because HTTPS belongs to P10. Do
-not expose it as a production service. Product writes are not implemented yet,
-so AUD-01 and full Product CRUD audit evidence remain
+not expose it as a production service. Product update/delete are not implemented
+yet, so AUD-01 and full Product CRUD audit evidence remain
 partial.
 
 ## Configuration and security

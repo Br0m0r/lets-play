@@ -1,14 +1,22 @@
 package com.mfoteino.letsplay.product.api;
 
+import java.net.URI;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mfoteino.letsplay.product.ProductService;
+
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/products")
@@ -29,5 +37,15 @@ public class ProductController {
 	@GetMapping("/{id}")
 	public ProductResponse get(@PathVariable String id) {
 		return productService.findById(id);
+	}
+
+	@PostMapping
+	@PreAuthorize("hasAnyRole('user', 'admin')")
+	public ResponseEntity<ProductResponse> create(
+			@Valid @RequestBody ProductCreateRequest request,
+			Authentication authentication) {
+		ProductResponse response = productService.create(request, authentication.getName());
+		URI location = URI.create("/products/" + response.id());
+		return ResponseEntity.created(location).body(response);
 	}
 }

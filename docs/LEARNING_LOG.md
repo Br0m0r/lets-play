@@ -1721,3 +1721,41 @@ later P9 increments.
 | Gitea feature workflow run 2097 | Repeat verification for exact pushed commit `14d3f77` | Passed; exact SHA verified; CI reported `success` |
 
 P9.1 is CI verified. Product writes remain outside this increment.
+
+## 2026-07-17 â€” P9.2 â€” Authenticated Product creation
+
+- Branch: `feature/product-crud`
+- Proposed commit message: `feat(product): add authenticated Product creation`
+- Requirement IDs: REQ-F02, REQ-A02, REQ-A03, REQ-S02, REQ-O02
+- Study modules: S-04, S-06, S-07, S-09, S-10
+- Audit items: AUD-03, AUD-05, AUD-08, AUD-13, AUD-16
+- Status: LOCALLY VERIFIED
+
+### Goal and boundary
+
+Add `POST /products` for authenticated `user` and `admin` roles. The controller
+passes the JWT subject to the service as the owner; the request DTO has no owner
+field and a spoofed JSON `userId` cannot override it. Successful creation returns
+201 with a `Location` header. Anonymous requests return 401 and invalid fields
+return 400. Product update/delete remain later P9 increments.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `ProductService.java` | Adds repository-backed create method | Construct the Product with trusted ownership in the service layer |
+| `ProductController.java` | Adds secured `POST /products` | Expose the authenticated creation contract and generated Location |
+| `ProductCreateIntegrationTests.java` | Tests user/admin success, spoofed-owner rejection, anonymous 401 and invalid 400 | Prove authorization, validation and persistence behavior through MockMvc and MongoDB |
+| `PLAN.md`, `README.md`, study/audit docs | Record P9.2 scope, concepts, endpoint usage and local evidence | Keep requirements and auditor instructions traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| Focused `ProductCreateIntegrationTests` | Exercise Product create success and failure paths | Exit 0; `BUILD SUCCESS`; 4 tests passed; Maven time 5.915 seconds after Mongo startup |
+| Focused Product create/read/authorization suite | Confirm P9.2 behavior and P9.1/P7 regressions | Exit 0; `BUILD SUCCESS`; 12 tests, 0 failures/errors/skips; Maven time 7.003 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Run the full suite with authenticated Product creation | Exit 0; `BUILD SUCCESS`; 73 tests, 0 failures/errors/skips; Maven time 11.798 seconds; no new deprecation warning |
+| `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+
+P9.2 is locally verified and awaits commit/push approval. Gitea evidence will be
+recorded after the approved push.

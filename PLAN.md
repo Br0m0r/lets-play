@@ -23,7 +23,7 @@ Requirement ID -> Study module -> Code and test -> Audit evidence
 ## Current state
 
 - Active phase: **P9 — Product CRUD and ownership**
-- Active increment: **P9.1 — Public Product reads**
+- Active increment: **P9.2 — Authenticated Product creation**
 - Approved CI runner: **Repository-scoped Gitea Runner 2.0.0 using the
   `ubuntu-22.04` label and Gitea's Ubuntu 22.04 Docker job image**
 - Approved architecture: **Not yet decided**
@@ -273,6 +273,9 @@ completed; earlier phases may prepare supporting code.
 - P9.1 adds anonymous `GET /products` and `GET /products/{id}` with safe 404
   handling. Product writes remain later P9 work.
 - P9.1 commit `14d3f77` passed Gitea feature-branch run 2097.
+- P9.2 adds authenticated `POST /products`; the owner comes from the JWT
+  subject, never from request JSON. User and admin roles may create Products;
+  anonymous callers receive 401 and invalid bodies receive 400.
 - Exit gate: CRUD, not-found, validation, owner/non-owner/admin and anonymous-read
   scenarios pass.
 

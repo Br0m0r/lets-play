@@ -194,6 +194,22 @@ Readiness check: trace an HTTP request from JSON input to DTO to service and bac
   production controller existed, preventing duplicate Spring MVC mappings while
   retaining the anonymous-access assertion against the real endpoint.
 
+### P9.2 study notes
+
+- **Ownership trust boundary:** `ProductCreateRequest` contains only client-
+  writable fields. `ProductController` receives the authenticated principal and
+  passes `authentication.name` (the JWT `sub`) to `ProductService`; request JSON
+  cannot select `userId`.
+- **Create contract:** a successful `POST /products` returns `201 Created` and a
+  `Location` header for the generated Product ID. The service owns persistence
+  construction and maps the saved document back to `ProductResponse`.
+- **Role rule:** `@PreAuthorize("hasAnyRole('user', 'admin')")` permits both
+  approved roles while the security filter returns `401` before method security
+  for anonymous requests. Bean Validation returns a safe `400` before saving an
+  invalid request.
+- **Evidence boundary:** P9.2 tests prove creation and ownership locally;
+  update/delete and CI evidence remain later gates.
+
 ## S-05 — MongoDB and Spring Data MongoDB
 
 Study: databases, collections, documents, BSON and `_id`; references versus

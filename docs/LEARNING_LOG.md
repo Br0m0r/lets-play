@@ -1767,7 +1767,7 @@ P9.2 is CI verified. Product update/delete remain outside this increment.
 - Requirement IDs: REQ-F02, REQ-A02, REQ-A03, REQ-E01, REQ-S02, REQ-O02
 - Study modules: S-04, S-06, S-07, S-09, S-10
 - Audit items: AUD-03, AUD-05, AUD-07, AUD-08, AUD-13, AUD-16
-- Status: LOCALLY VERIFIED
+- Status: CI VERIFIED
 
 ### Goal and boundary
 
@@ -1795,6 +1795,6 @@ are covered. Product deletion remains P9.4.
 | Focused Product create/read/update/authorization suite | Confirm P9.3 behavior and P9.1/P9.2/P7 regressions | Exit 0; `BUILD SUCCESS`; 18 tests, 0 failures/errors/skips; Maven time 5.186 seconds |
 | Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Run the full suite with owner/admin Product update | Exit 0; `BUILD SUCCESS`; 79 tests, 0 failures/errors/skips; Maven time 9.280 seconds; no new deprecation warning |
 | `docker compose down` | Remove disposable MongoDB test infrastructure | Exit 0; MongoDB container and network removed |
+| Gitea feature workflow run 2102 | Repeat verification for exact pushed commit `23e0c4a` | Passed; exact SHA verified; CI reported `success` |
 
-P9.3 is locally verified and awaits commit/push approval. Gitea evidence will be
-recorded after the approved push.
+P9.3 is CI verified. Product deletion remains outside this increment.

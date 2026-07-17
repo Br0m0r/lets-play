@@ -279,6 +279,7 @@ completed; earlier phases may prepare supporting code.
 - P9.2 commit `74fb877` passed Gitea feature-branch run 2099.
 - P9.3 adds full-replacement `PUT /products/{id}` for the owner or an admin;
   ownership is checked before mutation and remains unchanged.
+- P9.3 commit `23e0c4a` passed Gitea feature-branch run 2102.
 - Exit gate: CRUD, not-found, validation, owner/non-owner/admin and anonymous-read
   scenarios pass.
 

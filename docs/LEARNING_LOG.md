@@ -2161,3 +2161,38 @@ over loopback. No application source changed in this increment.
 
 P11.3 is locally verified. AUD-01 is now `AUDIT READY`; final P11 closure still
 requires the approved documentation push and verification on `main`.
+
+## 2026-07-17 — P11.4 — Final audit-handoff evidence
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `docs(audit): finalize handoff evidence`
+- Requirement IDs: REQ-O01, REQ-O02, REQ-S05
+- Study modules: S-10, S-11, S-12
+- Audit items: AUD-01, AUD-12, AUD-16
+- Status: LOCALLY VERIFIED (pending approved push and main-branch CI)
+
+### Goal and boundary
+
+Finalize the feature-branch audit register after P11.1–P11.3. AUD-12 is marked
+`AUDIT READY` because the documented disposable HTTPS procedure was executed;
+AUD-16 now includes every P11 feature/documentation workflow. This increment
+does not pretend that a feature branch is `main` or that a merge has occurred.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `docs/AUDIT_PREP.md` | Promotes HTTPS evidence and records P11 workflow runs | Make the final evidence boundary explicit |
+| `PLAN.md`, `docs/STUDY_GUIDE.md` | Records P11.4 and the main-branch gate | Prevent an unverified completion claim |
+
+### Verification
+
+| Check | Expected | Actual result |
+|---|---|---|
+| `git diff --check` | No whitespace errors in the handoff update | Passed |
+| Gitea runs 2118, 2119, 2121 and 2122 | P11 feature/documentation commits pass CI | All completed with `success` for their exact SHAs |
+| Feature branch status | Local and remote refs agree | Verified before this documentation update; main merge remains pending |
+
+P11.4 is locally verified. P11 can close only after this approved documentation
+commit is pushed, the branch is manually merged to `main`, and the resulting
+`main` CI run passes.

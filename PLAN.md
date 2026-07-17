@@ -325,6 +325,8 @@ completed; earlier phases may prepare supporting code.
   evidence; AUD-01 remains pending the clean-clone verification.
 - P11.3 verifies the README startup procedure from a disposable clean clone;
   the packaged JAR returned HTTP 200 from `GET /products`.
+- P11.4 finalizes the audit-handoff evidence for the feature branch. The only
+  remaining gate is manual merge to `main` followed by successful `main` CI.
 - Run the complete automated suite and every manual scenario in
   `docs/AUDIT_PREP.md`.
 - Finish README setup, environment, HTTPS, endpoint and Postman/curl instructions.

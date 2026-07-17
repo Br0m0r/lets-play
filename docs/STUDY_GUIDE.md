@@ -740,6 +740,16 @@ and identify where each rule is enforced and tested.
   response and loopback bind. It does not turn the local self-signed HTTPS
   procedure into a trusted production certificate check.
 
+### P11.4 study notes
+
+- **Audit-ready versus CI-verified:** `CI VERIFIED` means an automated workflow
+  passed for a pushed commit. `AUDIT READY` additionally means the auditor has
+  a documented reproduction path and the required local/manual boundary has
+  been exercised. A final handoff must preserve both kinds of evidence.
+- **Main-branch gate:** A successful feature-branch run does not prove that the
+  eventual merged `main` ref contains the same result. The merge and its
+  resulting `main` workflow must be checked before declaring P11 complete.
+
 ## S-10 — Testing
 
 Study: unit/integration/controller/security tests; JUnit Jupiter; assertions; Mockito;

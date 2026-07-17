@@ -282,6 +282,7 @@ completed; earlier phases may prepare supporting code.
 - P9.3 commit `23e0c4a` passed Gitea feature-branch run 2102.
 - P9.4 adds owner/admin `DELETE /products/{id}` with 204 success, protected
   missing-resource handling and no cascading deletion.
+- P9.4 commit `6a0ee99` passed Gitea feature-branch run 2104.
 - Exit gate: CRUD, not-found, validation, owner/non-owner/admin and anonymous-read
   scenarios pass.
 

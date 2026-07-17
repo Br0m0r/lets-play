@@ -729,6 +729,17 @@ and identify where each rule is enforced and tested.
   themselves prove that an auditor can reproduce the README procedure from a
   fresh clone.
 
+### P11.3 study notes
+
+- **Clean-clone evidence:** Building and starting a disposable clone checks the
+  operator-facing path—repository contents, wrapper-compatible Maven project,
+  packaged JAR, environment configuration and MongoDB startup—as one sequence.
+  It is stronger than rerunning tests in the already-working directory because
+  generated files or uncommitted local state cannot satisfy the check.
+- **Boundary:** The clean-clone smoke call proves the documented public HTTP
+  response and loopback bind. It does not turn the local self-signed HTTPS
+  procedure into a trusted production certificate check.
+
 ## S-10 — Testing
 
 Study: unit/integration/controller/security tests; JUnit Jupiter; assertions; Mockito;

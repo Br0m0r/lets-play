@@ -2126,3 +2126,38 @@ actually executed.
 
 P11.2 is locally verified as a documentation reconciliation. AUD-01 remains
 the next evidence gap for the clean-clone increment.
+
+## 2026-07-17 — P11.3 — Clean-clone startup verification
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `docs(audit): record clean-clone startup`
+- Requirement IDs: REQ-O01, REQ-E02, REQ-S03
+- Study modules: S-01, S-03, S-10, S-12
+- Audit items: AUD-01, AUD-12, AUD-16
+- Status: LOCALLY VERIFIED (pending approved push and Gitea run)
+
+### Goal and boundary
+
+Execute the README startup procedure from a fresh disposable clone rather than
+the working directory. The clone was built, tested and packaged against a
+disposable Docker MongoDB service; its JAR then served the public Product read
+over loopback. No application source changed in this increment.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `docs/AUDIT_PREP.md` | Marks AUD-01 `AUDIT READY` with clean-clone evidence | Close the auditor startup gap with a reproducible result |
+| `PLAN.md`, `docs/STUDY_GUIDE.md` | Records P11.3 scope and evidence boundary | Keep the final handoff traceable |
+
+### Verification
+
+| Check | Expected | Actual result |
+|---|---|---|
+| Fresh clone of `security/transport-hardening` | Obtain pushed source without working-tree state | Clone completed at commit `4ea38b5` in a disposable TEMP path |
+| Complete Maven `clean verify` in the clone | Build and test the clean checkout | Exit 0; `BUILD SUCCESS`; 92 tests, 0 failures/errors/skips; Maven time 13.050 seconds |
+| Packaged JAR `GET /products` | Receive a real public response over loopback | HTTP 200; `Content-Type: application/json`; body `[]`; standard security headers present |
+| Cleanup | Leave no temporary process, container, network or clone | Java process stopped; Compose service/network removed; clone deleted |
+
+P11.3 is locally verified. AUD-01 is now `AUDIT READY`; final P11 closure still
+requires the approved documentation push and verification on `main`.

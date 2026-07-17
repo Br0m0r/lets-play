@@ -323,6 +323,8 @@ completed; earlier phases may prepare supporting code.
 - P11.1 commit `36b0c6d` passed Gitea feature-branch run 2118.
 - P11.2 reconciles stale audit rows with existing User, token and Product CI
   evidence; AUD-01 remains pending the clean-clone verification.
+- P11.3 verifies the README startup procedure from a disposable clean clone;
+  the packaged JAR returned HTTP 200 from `GET /products`.
 - Run the complete automated suite and every manual scenario in
   `docs/AUDIT_PREP.md`.
 - Finish README setup, environment, HTTPS, endpoint and Postman/curl instructions.

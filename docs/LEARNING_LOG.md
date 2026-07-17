@@ -2026,7 +2026,7 @@ evidence for the reviewed MongoDB input paths.
 - Requirement IDs: REQ-E01, REQ-E02, REQ-S03, REQ-O01
 - Study modules: S-07, S-10, S-12
 - Audit items: AUD-08, AUD-10, AUD-16
-- Status: LOCALLY VERIFIED (pending approved push and Gitea run)
+- Status: CI VERIFIED
 
 ### Goal and boundary
 
@@ -2052,7 +2052,8 @@ to be a dependency vulnerability scan or a production monitoring review.
 |---|---|---|
 | `ApplicationErrorConfigurationTests` | Resolve all three fail-safe error defaults | Exit 0; 1 test passed; Maven time 4.424 seconds |
 | Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 92 tests, 0 failures/errors/skips; Maven time 10.856 seconds; no new compiler deprecation warning |
-| Docker Compose MongoDB service | Supply disposable persistence for Spring integration tests | Container became healthy before verification and will be stopped after the review |
+| Docker Compose MongoDB service | Supply disposable persistence for Spring integration tests | Container became healthy before verification and was stopped and removed afterward |
+| Gitea feature workflow run 2116 | Repeat verification for exact pushed commit `622589b` | Passed; exact SHA verified; CI reported `success` |
 
-P10.6 is locally verified. The approved push and Gitea workflow result remain
-pending.
+P10.6 is CI verified. The final P10 review found no additional production code
+gap beyond the explicit fail-safe error configuration recorded above.

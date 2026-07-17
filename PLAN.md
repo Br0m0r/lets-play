@@ -296,8 +296,9 @@ completed; earlier phases may prepare supporting code.
 - P10.2 completed the loopback-by-default bind, explicit `SERVER_ADDRESS`
   override and configuration evidence.
 - P10.2 commit `68890e1` passed Gitea feature-branch run 2108.
-- P10.3 is the active increment: keep public routes available without
-  `JWT_SECRET` while denying all protected routes instead of disabling security.
+- P10.3 keeps public routes available without `JWT_SECRET` while denying all
+  protected routes instead of disabling security.
+- P10.3 commit `e1728b8` passed Gitea feature-branch run 2110.
 - Provide a local HTTPS profile and certificate-generation instructions without
   committing a private key or secret password.
 - Review MongoDB input paths, logs, error payloads, configuration, dependency

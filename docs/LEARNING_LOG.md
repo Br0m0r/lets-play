@@ -1919,7 +1919,7 @@ an explicit `SERVER_ADDRESS` override still requires deployment network policy.
 - Requirement IDs: REQ-A01, REQ-A02, REQ-S03, REQ-O01
 - Study modules: S-09, S-10
 - Audit items: AUD-04, AUD-05, AUD-15
-- Status: LOCALLY VERIFIED (pending commit and CI)
+- Status: CI VERIFIED
 
 ### Goal and boundary
 
@@ -1944,5 +1944,7 @@ authorization remain unchanged when the decoder is configured.
 | `SecretlessSecurityIntegrationTests` | Deny protected User list and preserve public registration validation | Exit 0; 2 tests passed; Maven time 4.787 seconds |
 | `ApiErrorHandlingTests`, `SecretlessSecurityIntegrationTests` | Preserve error handling and new security behavior | Exit 0; 4 tests passed; Maven time 4.952 seconds |
 | Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 89 tests, 0 failures/errors/skips; Maven time 10.611 seconds; no new compiler deprecation warning |
+| Gitea feature workflow run 2110 | Repeat verification for exact pushed commit `e1728b8` | Passed; exact SHA verified; CI reported `success` |
 
-P10.3 is locally verified; commit, push and Gitea verification remain.
+P10.3 is CI verified. Missing JWT configuration no longer disables the web
+security filter for protected routes.

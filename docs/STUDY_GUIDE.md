@@ -708,6 +708,16 @@ and identify where each rule is enforced and tested.
   A dependency list is not a vulnerability scan; upgrades and CVE review remain
   operational maintenance outside this increment.
 
+### P11.1 study notes
+
+- **`@PermitAll`:** This method-security annotation documents that a controller
+  method is intentionally callable without an authenticated principal. The
+  HTTP filter chain still has to permit the request path; the annotation does
+  not replace request-level security configuration.
+- **Evidence:** `UserController.register` and the public Product read methods
+  carry `@PermitAll`, while their production HTTP tests prove anonymous calls
+  still reach the intended method and return the documented response.
+
 ## S-10 — Testing
 
 Study: unit/integration/controller/security tests; JUnit Jupiter; assertions; Mockito;

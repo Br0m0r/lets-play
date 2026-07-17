@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mfoteino.letsplay.user.UserRegistrationService;
 import com.mfoteino.letsplay.user.UserService;
 
+import jakarta.annotation.security.PermitAll;
 import jakarta.validation.Valid;
 
 @RestController
@@ -34,6 +35,7 @@ public class UserController {
 	}
 
 	@PostMapping
+	@PermitAll
 	public ResponseEntity<UserResponse> register(@Valid @RequestBody UserCreateRequest request) {
 		UserResponse response = registrationService.register(request);
 		URI location = URI.create("/users/" + response.id());

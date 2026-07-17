@@ -318,6 +318,8 @@ completed; earlier phases may prepare supporting code.
 ### P11 — Audit verification and handoff
 
 - Suggested branch: `docs/audit-handoff` unless fixes require feature branches.
+- P11.1 adds meaningful `@PermitAll` annotations to public registration and
+  Product read methods without changing the approved request-level policy.
 - Run the complete automated suite and every manual scenario in
   `docs/AUDIT_PREP.md`.
 - Finish README setup, environment, HTTPS, endpoint and Postman/curl instructions.

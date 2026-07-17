@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mfoteino.letsplay.product.ProductService;
 
+import jakarta.annotation.security.PermitAll;
 import jakarta.validation.Valid;
 
 @RestController
@@ -32,11 +33,13 @@ public class ProductController {
 	}
 
 	@GetMapping
+	@PermitAll
 	public List<ProductResponse> list() {
 		return productService.findAll();
 	}
 
 	@GetMapping("/{id}")
+	@PermitAll
 	public ProductResponse get(@PathVariable String id) {
 		return productService.findById(id);
 	}

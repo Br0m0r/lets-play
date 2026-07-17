@@ -2057,3 +2057,38 @@ to be a dependency vulnerability scan or a production monitoring review.
 
 P10.6 is CI verified. The final P10 review found no additional production code
 gap beyond the explicit fail-safe error configuration recorded above.
+
+## 2026-07-17 — P11.1 — Explicit anonymous controller methods
+
+- Branch: `security/transport-hardening`
+- Proposed commit message: `security(auth): annotate public controller methods`
+- Requirement IDs: REQ-Q03, REQ-A01, REQ-F04
+- Study modules: S-09, S-10
+- Audit items: AUD-04, AUD-06, AUD-15
+- Status: LOCALLY VERIFIED (pending approved push and Gitea run)
+
+### Goal and boundary
+
+Close the explicit `@PermitAll` audit requirement by marking public User
+registration and Product read methods as intentionally anonymous. The existing
+request-level filter-chain matchers remain in place, so this increment documents
+the method boundary without broadening any endpoint access.
+
+### Files changed
+
+| File | Change | Why |
+|---|---|---|
+| `UserController.java` | Adds `@PermitAll` to registration | Make public registration intent explicit at the method boundary |
+| `ProductController.java` | Adds `@PermitAll` to list and single-read methods | Make anonymous Product reads explicit and auditable |
+| `docs/AUDIT_PREP.md`, `PLAN.md`, `docs/STUDY_GUIDE.md` | Records annotation evidence and concept boundary | Keep the mandatory annotation traceable |
+
+### Verification
+
+| Command/test | Expected | Actual result |
+|---|---|---|
+| `UserRegistrationControllerIntegrationTests`, `ProductReadIntegrationTests` | Exercise anonymous registration and Product list/read methods | Exit 0; 10 tests passed; Maven time 5.631 seconds |
+| Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 92 tests, 0 failures/errors/skips; Maven time 10.697 seconds; no new compiler deprecation warning |
+| Docker Compose MongoDB service | Supply disposable persistence for Spring integration tests | Container became healthy before verification and was stopped and removed afterward |
+
+P11.1 is locally verified. The approved commit, push and Gitea workflow result
+remain pending.

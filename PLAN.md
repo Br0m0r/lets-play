@@ -293,8 +293,9 @@ completed; earlier phases may prepare supporting code.
   settings and reproducible certificate instructions.
 - P10.1 commit `2441690` passed Gitea feature-branch run 2106; HTTPS behavior
   remains supported by the documented local manual smoke test.
-- P10.2 is the active increment: bind local runs to loopback by default, provide
-  an explicit `SERVER_ADDRESS` override, and record configuration evidence.
+- P10.2 completed the loopback-by-default bind, explicit `SERVER_ADDRESS`
+  override and configuration evidence.
+- P10.2 commit `68890e1` passed Gitea feature-branch run 2108.
 - Provide a local HTTPS profile and certificate-generation instructions without
   committing a private key or secret password.
 - Review MongoDB input paths, logs, error payloads, configuration, dependency

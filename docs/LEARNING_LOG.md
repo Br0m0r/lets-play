@@ -1883,7 +1883,7 @@ and TLS response evidence remains local by design.
 - Requirement IDs: REQ-S02, REQ-S05, REQ-O01
 - Study modules: S-10, S-12
 - Audit items: AUD-01, AUD-12
-- Status: LOCALLY VERIFIED (pending commit and CI)
+- Status: CI VERIFIED
 
 ### Goal and boundary
 
@@ -1907,5 +1907,7 @@ change authorization, or alter the HTTPS certificate procedure.
 |---|---|---|
 | `ApplicationNetworkConfigurationTests`, `ApplicationNetworkOverrideConfigurationTests` | Resolve loopback default and explicit `SERVER_ADDRESS` override | Exit 0; 2 tests passed; Maven time 4.024 seconds |
 | Complete Maven `clean verify "-Dmaven.compiler.showDeprecation=true"` | Preserve the full application suite | Exit 0; `BUILD SUCCESS`; 87 tests, 0 failures/errors/skips; Maven time 11.005 seconds; no new compiler deprecation warning |
+| Gitea feature workflow run 2108 | Repeat verification for exact pushed commit `68890e1` | Passed; exact SHA verified; CI reported `success` |
 
-P10.2 is locally verified; commit, push and Gitea verification remain.
+P10.2 is CI verified. The loopback default remains a local exposure boundary;
+an explicit `SERVER_ADDRESS` override still requires deployment network policy.

@@ -7,7 +7,7 @@ authentication, authorization, validation, and an optional local HTTPS profile.
 
 - Git
 - Java 21+ (the project compiles for Java 21)
-- Docker Desktop using Linux containers
+- Docker Desktop using Linux containers (recommended for MongoDB; native MongoDB is also supported)
 - Windows PowerShell for the commands below
 
 ## Quick start (Windows)
@@ -45,6 +45,36 @@ curl.exe -i http://localhost:8080/products
 
 Expected result: `HTTP 200` with a JSON array (initially `[]`). The server binds
 to `127.0.0.1` by default.
+
+## Alternative: native MongoDB on Windows
+
+Docker Compose is the recommended local setup, but the application only requires
+a reachable MongoDB instance. You can install MongoDB Community Server 8.0 as a
+Windows service and install `mongosh` if it is not included. Follow the
+[official MongoDB Windows guide](https://www.mongodb.com/docs/v8.0/tutorial/install-mongodb-on-windows/).
+
+Do not run native MongoDB and the Compose service on the same port:
+
+```powershell
+docker compose down
+Start-Service MongoDB
+Get-Service MongoDB
+```
+
+Use a separate database for verification, then follow the application startup
+steps above with `MONGODB_URI` set to `mongodb://localhost:27017/lets_play`:
+
+```powershell
+$env:MONGODB_URI = 'mongodb://localhost:27017/lets_play_test'
+Remove-Item Env:JWT_SECRET -ErrorAction SilentlyContinue
+.\mvnw.cmd clean verify
+```
+
+Stop the native service when finished:
+
+```powershell
+Stop-Service MongoDB
+```
 
 ## Main endpoints
 
@@ -87,7 +117,8 @@ for testing only.
 
 ## Stop local services
 
-Stop the application with `Ctrl+C`, then remove the disposable MongoDB service:
+Stop the application with `Ctrl+C`, then remove the disposable Compose MongoDB
+service:
 
 ```powershell
 docker compose down

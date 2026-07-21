@@ -1,28 +1,28 @@
 package com.mfoteino.letsplay.user;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
-import org.springframework.data.mongodb.core.index.Indexed;
 
-@Document(collection = "users")
+@Document(collection = "users") //instances of this classs are stored in the "users" collection in MongoDB
 public class UserDocument {
 
-	@Id
+	@Id //maps the id field to the MongoDB document's _id field
 	private String id;
 
 	private String name;
 
-	@Indexed(name = "uk_users_email", unique = true)
+	@Indexed(name = "uk_users_email", unique = true) // creates a unique index on the email field in the "users" collection, ensuring that no two users can have the same email address
 	private String email;
 
-	@Field("password")
+	@Field("password") // maps the passwordHash field to the "password" field in the MongoDB document.It contains the hashed version of the user's password for security purposes.
 	private String passwordHash;
 
 	private String role;
 
-	public UserDocument() {
-	}
+	public UserDocument() {  // default constructor required by Spring Data MongoDB
+	} 
 
 	public UserDocument(String id, String name, String email, String passwordHash, String role) {
 		this.id = id;
